@@ -4,6 +4,7 @@ __pycache__/
 *.db
 planner/chrome-perfil/
 inicio.log
+adjuntos/
 
 # Salidas generadas y datos internos (no se publican)
 graphify-out/

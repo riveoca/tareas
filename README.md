@@ -14,6 +14,8 @@ App web local para registrar en **Jira Cloud** el trabajo del equipo y seguir el
   y las subes con un botón.
 - **Avance del sprint:** informe de trabajo completado del equipo y personal, y tareas subidas por día.
   Los datos se leen de Jira y los fines de semana no aparecen en el eje.
+- **Reporte de errores:** describes un fallo y pegas el mensaje o las capturas; la IA lo redacta con el formato
+  del equipo y, tras revisarlo, se crea en Jira como incidencia de tipo Error con las capturas adjuntas.
 
 Hecha con FastAPI, SQLite y una única página HTML sin dependencias de front.
 
@@ -147,6 +149,49 @@ incidencias del proyecto (unos 10 s); el servidor guarda el resultado 10 minutos
 - Si Jira rechaza un campo opcional (prioridad, story points, fecha de inicio) porque no está en la pantalla del
   proyecto, la tarea se crea sin él y se avisa en el resultado.
 
+### Reporte de errores
+
+Se abre desde el icono del bicho en el menú lateral o en `http://127.0.0.1:8765/#errores`.
+
+1. Escribe qué hacías, qué esperabas y qué pasó, y pega el mensaje de error o la traza. Las capturas se arrastran,
+   se eligen o se pegan con Ctrl+V en el texto. El proyecto se puede elegir o dejar que lo deduzca la IA.
+2. **Redactar con IA** crea un borrador con tipo, título, proyecto, módulo, submódulo, descripción, pasos para
+   reproducir, resultado esperado, recomendación, mensaje literal y prioridad. Si la IA falla, el borrador queda
+   con el texto original. El tipo se clasifica como lo hace el equipo:
+   - **Error**: la acción no se puede completar (error 500, excepción, no guarda, no exporta, un botón que no hace nada).
+   - **Bug**: la acción se completa pero se comporta mal (inconsistencias, duplicados, mensajes técnicos o en inglés,
+     información interna expuesta, permisos indebidos, fallos visuales, lentitud).
+   - **Mejora**: no es un fallo.
+
+   La IA decide el tipo por los hechos (qué intentaba hacer el usuario, si lo logró y qué salió mal), no por la
+   palabra que use el reporte («BUG», «error»), y se apoya en cómo clasificó el equipo los errores que ya están en
+   Jira. En el detalle se ve el motivo; si corrige la etiqueta del reporte, lo avisa y la fila lleva la marca ⇄.
+3. Los reportes se listan en filas compactas: tipo, título, avisos, prioridad y capturas. Al hacer clic en una se abre
+   su detalle para editarlo; al cerrarla o abrir otra se guarda. **Crear en Jira** crea la incidencia en la épica
+   elegida y **siempre en el backlog** (sin sprint), con título `PROYECTO - título diciente - Error|Bug|Mejora`,
+   1 punto por defecto, el responsable y la prioridad del borrador, y las fechas de ⚙️ Configuración. La descripción
+   lleva las secciones Descripción, Pasos para reproducir, Resultado esperado, Recomendación, Mensaje y Evidencia.
+4. Como en Tareas, cada fila tiene una casilla (y otra para seleccionar todas). Con varios borradores seleccionados se
+   pueden cambiar a la vez tipo, proyecto, prioridad, responsable y puntos, crearlos todos en Jira (con una sola
+   confirmación que lista los títulos y avisa de los que no se pueden crear: sin proyecto, sin título o duplicados de
+   un error abierto) o descartarlos. En «Creados en Jira» la selección sirve para quitarlos de la lista.
+
+**Errores repetidos:** la IA recibe los errores que ya hay en Jira y dice si el nuevo es el mismo fallo. Si ese error
+sigue abierto, el borrador sale como **Duplicado** y no se puede crear. Si está cerrado, es una **Reincidencia**: se
+crea igual, enlazado con el anterior, y la descripción lo dice. El botón «No es el mismo error» quita el vínculo. Al
+crear, la app vuelve a mirar en Jira el estado del error anterior y si hay uno abierto con un título casi igual. Esta
+excepción es solo para errores: en tareas y subtareas no se admite ninguna repetición.
+
+**Errores sueltos:** si el proyecto no tiene épica (o está cerrada), el error se puede crear sin épica. El título
+conserva el proyecto con el nombre de la aplicación que pone la IA (p. ej. `PORTAL - … - Bug`), editable en el
+borrador. La fila lo marca «Sin épica» y la confirmación avisa de cuáles van sueltos. Sin épica ni nombre no se crea.
+
+Cada error va bajo la épica del proyecto donde ocurre (aplicación web → «Portal web», seguimiento de envíos →
+«Seguimiento»), nunca bajo una épica de pruebas. Las épicas viejas de `BUG_EPIC_REDIRECT` no se ofrecen y se cambian
+por la actual del mismo proyecto. Tipos en Jira (en el proyecto hay dos tipos llamados «Error»): Error →
+`JIRA_ERROR_TYPE_ID` (10045), Bug → `JIRA_BUG_TYPE_ID` (10114), Mejora → `JIRA_IMPROVEMENT_TYPE` (Historia: no tiene tarea en el Planner y aparece
+entre las Historias abiertas del desglose y de Mis tareas). Los borradores se guardan en `tareas.db` y las capturas en `adjuntos/`.
+
 ### Mis tareas
 
 La app tiene un menú lateral con cinco secciones: tres vistas de **Mis tareas** (Bandeja, Tablero y Tabla),
@@ -208,6 +253,10 @@ proyecto en mayúsculas («PROYECTO/CLIENTE - …»), porque la épica ya va en 
 | `PATCH /api/issues/{key}` | Edita una incidencia en Jira (403 si es una subtarea ajena, 409 si cambió desde que se cargó) |
 | `POST /api/issues/{key}/status` | Cambia el estado (por hacer, en curso, finalizada) |
 | `POST /api/issues/{key}/subtasks` | Crea una subtarea en una Historia |
+| `GET /api/bugs` · `POST /api/bugs` | Reportes de error guardados · nuevo borrador redactado con IA (texto + capturas) |
+| `PUT /api/bugs/{id}` · `DELETE /api/bugs/{id}` | Guarda un borrador · lo descarta (o lo quita de la lista si ya está en Jira) |
+| `POST /api/bugs/{id}/images` · `DELETE /api/bugs/{id}/images/{nombre}` · `GET /api/bugs/images/{nombre}` | Capturas del borrador |
+| `POST /api/bugs/{id}/jira` | Crea el error en Jira con sus capturas adjuntas |
 
 ## Desarrollo
 

@@ -20,6 +20,14 @@ class Settings:
     jira_project_key: str = _env("JIRA_PROJECT_KEY")
     jira_story_points_field: str = _env("JIRA_STORY_POINTS_FIELD")
     jira_start_date_field: str = _env("JIRA_START_DATE_FIELD")
+    # Tipos de incidencia del reporte de errores. En el proyecto hay dos tipos llamados «Error»: por el uso del equipo
+    # el 10045 es el de los errores y el 10114 el de los bugs. Las mejoras van como Historia (por nombre;
+    # decisión del usuario 2026-11-20).
+    jira_error_type_id: str = _env("JIRA_ERROR_TYPE_ID", "10045")
+    jira_bug_type_id: str = _env("JIRA_BUG_TYPE_ID", "10114")
+    jira_improvement_type: str = _env("JIRA_IMPROVEMENT_TYPE", "Historia")
+    # Épicas viejas cuyos errores van a la épica actual del mismo proyecto: "VIEJA:NUEVA,VIEJA2:NUEVA2"
+    bug_epic_redirect: str = _env("BUG_EPIC_REDIRECT")
     # Story points que se ponen a cada tarea generada; vacío = no se ponen (se estiman en Jira)
     task_story_points: float | None = float(_env("TASK_STORY_POINTS")) if _env("TASK_STORY_POINTS") else None
 
@@ -33,6 +41,8 @@ class Settings:
     ollama_model: str = _env("OLLAMA_MODEL", "qwen2.5-coder:3b")
 
     db_path: Path = ROOT / _env("TAREAS_DB", "tareas.db")
+    # Capturas de los reportes de error (se suben a Jira como adjuntos)
+    attachments_dir: Path = ROOT / _env("TAREAS_ADJUNTOS", "adjuntos")
 
     @property
     def jira_configured(self) -> bool:

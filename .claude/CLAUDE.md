@@ -35,6 +35,15 @@ textos de la app en español.
 - Vistas de Mis tareas (`#bandeja`, `#tablero`, `#tabla`, menú lateral): Historias y subtareas de una persona editadas directamente en Jira
   (`GET /api/mywork` → `JiraClient.my_work`; `PATCH /api/issues/{key}`, `/status`, `/subtasks`) y panel de alertas
   calculado en el navegador (días hábiles con la lista `FESTIVOS`). Detalle en `MEMORIA_PROYECTO.md` §5.8.
+- Vista Reporte de errores (`#errores`): la IA (`llm.draft_bug`, `BUG_PROMPT`, salida `AIBug`) redacta un borrador
+  (`BugReport`, tabla `bug_reports` en `tareas.db`, capturas en `adjuntos/`) que se revisa y se crea en Jira con
+  `JiraClient.create_bug`: tipo según `kind` (Error = 10045, Bug = 10114, Mejora = Historia; decisiones del usuario), padre =
+  épica del proyecto afectado (nunca de QA; épicas viejas redirigidas con `BUG_EPIC_REDIRECT`), **siempre en el
+  backlog** (sin sprint), fechas de Configuración, capturas adjuntas. Título `PROYECTO - título diciente - Error|Bug|Mejora`.
+  La lista es compacta: cada fila se abre para ver y editar el detalle. La IA decide Error/Bug por los hechos
+  (`motivo_tipo`), no por la etiqueta del reporte (`tipo_en_reporte`), y ve el tipo de los errores ya creados.
+  Formato tomado de otro proyecto propio de QA y de los Errores reales del equipo (Módulo, Descripción, Resultado esperado…).
+- Las tres IA comparten `llm._ask(provider, system, texto, esquema)`.
 
 ## Reglas de negocio (decididas por el usuario)
 - Metodología: Planner (jefe) → Historia espejo en Jira (su sincronización lleva los cambios de la Historia al
@@ -44,7 +53,16 @@ textos de la app en español.
 - Desglose: 1 story point = un entregable con sentido propio (horas–1 día), no cada paso; nada de tareas
   repetidas o triviales. Los pasos van en la descripción.
 - Fechas: solo de Configuración; vacías = inicio hoy, fin último día del mes actual. Las fechas del texto se ignoran.
+- Errores (solo en el reporte de errores): repetir un error vale solo si el anterior está **cerrado** (reincidencia:
+  se crea enlazado con «Relates» y la descripción lo dice); si sigue abierto es duplicado y no se crea (409). En tareas
+  y subtareas no se admite ninguna repetición.
+- Errores sueltos: un error/bug/mejora puede crearse sin épica, pero el título conserva el proyecto (nombre de la
+  aplicación, `BugReport.project_name`, p.ej. `PORTAL - … - Bug`). Con épica, el proyecto es el nombre de la épica.
 - Títulos: `PROYECTO - descripción diciente - info adicional` (el proyecto es el nombre exacto de la épica).
+
+## Registro de cambios
+- Todo cambio a esta app se anota el mismo día en `CAMBIOS.md` («Gestor de tareas»): una sección `## AAAA-MM-DD`
+  por día (la más reciente arriba) con una viñeta por cambio. Solo cambios de la app, no auditorías de otros proyectos.
 
 ## Cuidado
 - `.env` contiene el token de Jira: no mostrarlo ni copiarlo.

@@ -6,50 +6,52 @@
 <title>Gestor de tareas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,700;112,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
   /* ---------- Tokens (claro / oscuro). Los nombres antiguos (--text, --border, --row, --ok…) apuntan a los nuevos ---------- */
   :root {
-    --bg: #F3F4FA; --glow: #E4E3FF; --panel: #FFFFFF; --raised: #FFFFFF; --sunk: #EEEFF6; --ink: #1C1E2E; --muted: #636781; --faint: #9A9DB4;
+    --bg: #F3F4FA; --glow: transparent; --panel: #FFFFFF; --raised: #FFFFFF; --sunk: #EEEFF6; --ink: #1C1E2E; --muted: #636781; --faint: #9A9DB4;
     --line: #E5E6F0; --accent: #5B5BD6; --accent-2: #8E6CF0; --accent-soft: #ECECFE; --on-accent: #FFFFFF;
     --todo: #6E7391; --todo-bg: #EEF0F6; --prog: #C87500; --prog-bg: #FFF2DC; --done: #228A5A; --done-bg: #E1F5EA; --late: #DC3E45; --late-bg: #FFE9EA;
-    --sh-1: 0 1px 2px rgba(28,30,46,.05), 0 2px 8px rgba(28,30,46,.04);
-    --sh-2: 0 2px 4px rgba(28,30,46,.04), 0 12px 32px rgba(70,60,160,.10);
-    --r-lg: 22px; --r-md: 16px; --r-sm: 11px;
-    --font: "Figtree", "Segoe UI", system-ui, sans-serif;
+    --sh-1: none;
+    --sh-2: 0 8px 24px rgba(20,26,25,.12);
+    --r-lg: 8px; --r-md: 8px; --r-sm: 6px;
+    --font: "Public Sans", "Segoe UI", system-ui, sans-serif;
+    --display: "Archivo", "Public Sans", system-ui, sans-serif;
+    --hero-bg: linear-gradient(125deg, #4B47D6 0%, #7B5CF0 55%, #C76AE8 100%); --hero-ink: #FFFFFF; --signal: #FF4FA3; --rail-bg: #17172E; --rail-ink: #9A9DB4;
     --done-line: #5e9a1c; --scope-line: #d04437; --guide-line: #8c8f94;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-    --bg: #0E1016; --glow: #1D1B3D; --panel: #161922; --raised: #1C202B; --sunk: #11141B; --ink: #ECEDF6; --muted: #A0A4BE; --faint: #6D7190;
+    --bg: #0E1016; --glow: transparent; --panel: #161922; --raised: #1C202B; --sunk: #11141B; --ink: #ECEDF6; --muted: #A0A4BE; --faint: #6D7190;
     --line: #252A37; --accent: #8B8DF8; --accent-2: #B191FF; --accent-soft: #23234A; --on-accent: #0E1016;
     --todo: #A9AECB; --todo-bg: #232737; --prog: #FFB547; --prog-bg: #382A12; --done: #4CC38A; --done-bg: #15302A; --late: #FF6B70; --late-bg: #3C1A1F;
-    --sh-1: 0 1px 2px rgba(0,0,0,.35); --sh-2: 0 12px 32px rgba(0,0,0,.35);
+    --sh-1: none; --sh-2: 0 8px 24px rgba(0,0,0,.4); --hero-bg: linear-gradient(125deg, #3F3BC2 0%, #6A4FD8 55%, #B058D4 100%); --rail-bg: #0A0C12;
     --done-line: #82b536; --scope-line: #e34935; color-scheme: dark;
   } }
   :root[data-theme="dark"] {
-    --bg: #0E1016; --glow: #1D1B3D; --panel: #161922; --raised: #1C202B; --sunk: #11141B; --ink: #ECEDF6; --muted: #A0A4BE; --faint: #6D7190;
+    --bg: #0E1016; --glow: transparent; --panel: #161922; --raised: #1C202B; --sunk: #11141B; --ink: #ECEDF6; --muted: #A0A4BE; --faint: #6D7190;
     --line: #252A37; --accent: #8B8DF8; --accent-2: #B191FF; --accent-soft: #23234A; --on-accent: #0E1016;
     --todo: #A9AECB; --todo-bg: #232737; --prog: #FFB547; --prog-bg: #382A12; --done: #4CC38A; --done-bg: #15302A; --late: #FF6B70; --late-bg: #3C1A1F;
-    --sh-1: 0 1px 2px rgba(0,0,0,.35); --sh-2: 0 12px 32px rgba(0,0,0,.35);
+    --sh-1: none; --sh-2: 0 8px 24px rgba(0,0,0,.4); --hero-bg: linear-gradient(125deg, #3F3BC2 0%, #6A4FD8 55%, #B058D4 100%); --rail-bg: #0A0C12;
     --done-line: #82b536; --scope-line: #e34935; color-scheme: dark;
   }
   :root { --text: var(--ink); --border: var(--line); --row: var(--sunk); --ok: var(--done); --ok-soft: var(--done-bg); --err: var(--late); --warn: var(--prog); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); background-image: radial-gradient(60rem 28rem at 15% -8rem, var(--glow), transparent 70%); background-repeat: no-repeat;
-    color: var(--ink); font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
   button, input, select, textarea { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button { cursor: pointer; border: 1px solid var(--line); background: var(--raised); border-radius: 10px; padding: 6px 12px; white-space: nowrap; font-weight: 600; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--raised); border-radius: 6px; padding: 6px 12px; white-space: nowrap; font-weight: 600; }
   button:hover { border-color: var(--accent); }
-  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: var(--on-accent); box-shadow: 0 6px 16px -8px var(--accent); }
+  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: var(--on-accent); }
+  button.primary:hover { filter: brightness(1.08); }
   button.ghost { border-color: transparent; background: transparent; color: var(--muted); padding: 2px 6px; font-weight: 500; }
   button.danger { color: var(--late); }
   button:disabled { opacity: .5; cursor: default; }
-  input, select, textarea { background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; width: 100%; min-width: 0; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input, select, textarea { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; width: 100%; min-width: 0; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
   textarea { resize: vertical; }
   .cell-input { border-color: transparent; background: transparent; }
   .cell-input:hover, .cell-input:focus { border-color: var(--line); background: var(--raised); }
@@ -57,37 +59,37 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* ---------- Marco: menú lateral + barra superior ---------- */
-  .rail { position: fixed; top: 0; left: 0; bottom: 0; width: 72px; z-index: 10; background: var(--panel); border-right: 1px solid var(--line);
+  .rail { position: fixed; top: 0; left: 0; bottom: 0; width: 72px; z-index: 10; background: var(--rail-bg); border-right: 1px solid var(--rail-bg);
     display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0; }
-  .rail .logo, .rail .logo:hover { width: 40px; height: 40px; color: var(--on-accent); border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center;
-    color: var(--on-accent); margin-bottom: 14px; box-shadow: 0 8px 20px -8px var(--accent); }
-  .rail button { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--faint); border: 0; background: none; padding: 0; }
-  .rail button:hover { background: var(--sunk); color: var(--ink); }
-  .rail button.on { background: var(--accent-soft); color: var(--accent); }
-  .rail button.on::before { content: ""; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-  .rail .sep { width: 28px; height: 1px; background: var(--line); margin: 6px 0; }
+  .rail .logo, .rail .logo:hover { width: 40px; height: 40px; color: var(--on-accent); border-radius: 8px; background: var(--signal); display: grid; place-items: center;
+    color: #fff; margin-bottom: 14px; box-shadow: 0 0 14px -2px var(--signal); }
+  .rail button { position: relative; width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center; color: var(--faint); border: 0; background: none; padding: 0; }
+  .rail button:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .rail button.on { background: rgba(255,255,255,.1); color: #fff; }
+  .rail button.on::before { content: ""; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 3px 3px 0; background: var(--signal); }
+  .rail .sep { width: 28px; height: 1px; background: rgba(255,255,255,.12); margin: 6px 0; }
   .rail .grow { flex: 1; }
   .rail svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .rail .badge { position: absolute; top: 2px; right: 1px; border: 2px solid var(--panel); }
-  .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--late); color: #fff; font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; }
+  .rail .badge { position: absolute; top: 2px; right: 1px; border: 2px solid var(--rail-bg); }
+  .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--late); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
   .shell { margin-left: 72px; min-width: 0; }
-  .topbar { position: sticky; top: 0; z-index: 8; display: flex; gap: 12px; align-items: center; padding: 10px 24px; background: color-mix(in srgb, var(--panel) 92%, transparent);
-    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .crumbs { font-weight: 800; font-size: 16px; display: flex; gap: 8px; align-items: center; letter-spacing: -.01em; }
+  .topbar { position: sticky; top: 0; z-index: 8; display: flex; gap: 12px; align-items: center; padding: 10px 24px; background: var(--panel);
+    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .crumbs { font-family: var(--display); font-stretch: 112%; font-weight: 700; font-size: 16px; display: flex; gap: 8px; align-items: center; letter-spacing: -.01em; }
   .crumbs span { color: var(--faint); font-weight: 500; }
-  .kbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--sunk); color: var(--faint); min-width: 220px; }
+  .kbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunk); color: var(--faint); min-width: 220px; }
   .kbar input { border: 0; background: none; padding: 0; box-shadow: none !important; flex: 1; color: var(--ink); }
   .kbar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .kbar kbd { font: 600 11px var(--font); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
   .spacer { flex: 1; }
   .status, .sync { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  .sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--done); box-shadow: 0 0 0 3px var(--done-bg); }
-  .sync.off::before { background: var(--late); box-shadow: 0 0 0 3px var(--late-bg); }
+  .sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--done); }
+  .sync.off::before { background: var(--late); }
   .tb-group { display: flex; gap: 8px; align-items: center; }
   .tb-group select { width: auto; max-width: 220px; }
   .check { display: flex; gap: 5px; align-items: center; font-size: 13px; color: var(--muted); }
   .check input { width: auto; }
-  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #FFB86B, #F0629B); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #FFB86B, #F0629B); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
   .bell { position: relative; padding: 6px 10px; }
   .bell .badge { position: absolute; top: -7px; right: -7px; }
   main { max-width: 1320px; margin: 0 auto; padding: 22px 24px 60px; display: grid; gap: 18px; }
@@ -95,19 +97,19 @@
   /* ---------- Piezas comunes ---------- */
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); min-width: 0; box-shadow: var(--sh-1); }
   .card-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .card-head h2 { font-size: 16px; margin: 0; font-weight: 800; letter-spacing: -.01em; }
+  .card-head h2 { font-family: var(--display); font-stretch: 112%; font-size: 15px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
   .card-body { padding: 18px; }
   .muted { color: var(--muted); font-size: 12px; }
   .empty { color: var(--muted); text-align: center; padding: 40px 10px; }
-  .note { margin-top: 10px; padding: 9px 13px; border-radius: 10px; background: var(--done-bg); font-size: 13px; }
+  .note { margin-top: 10px; padding: 9px 13px; border-radius: 6px; background: var(--done-bg); font-size: 13px; }
   .note.err { background: var(--late-bg); color: var(--late); }
   .ok { color: var(--done); } .err { color: var(--late); } .warn { color: var(--prog); }
   .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -2px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .seg { display: inline-flex; background: var(--sunk); border-radius: 11px; padding: 3px; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--sunk); border-radius: 6px; padding: 3px; flex-wrap: wrap; }
   .seg button { border: 0; background: none; padding: 5px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--muted); box-shadow: none; }
   .seg button.on { background: var(--raised); color: var(--ink); box-shadow: var(--sh-1); }
-  .seg .cnt { font-size: 11px; font-weight: 800; color: var(--faint); margin-left: 3px; }
+  .seg .cnt { font-size: 11px; font-weight: 700; color: var(--faint); margin-left: 3px; }
   .seg button.on .cnt { color: var(--accent); }
   .pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 4px 11px 4px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
   .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -126,9 +128,9 @@
   .due.bl { color: var(--faint); }
   .mini.qd { padding: 2px 8px; font-size: 12px; color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
   .kind.sp { background: var(--accent-soft); color: var(--accent); }
-  .attn.calm { background: linear-gradient(135deg, var(--done-bg), var(--panel) 70%); }
+  .attn.calm { border-left-color: var(--done); }
   .bar { height: 6px; border-radius: 6px; background: var(--sunk); overflow: hidden; display: block; }
-  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 6px; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 3px; }
   .etag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ec); background: color-mix(in srgb, var(--ec) 12%, transparent);
     padding: 2px 8px; border-radius: 7px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .etag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ec); flex: none; }
@@ -143,34 +145,33 @@
   /* ---------- 1. Bandeja ---------- */
   .p1 { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 22px; align-items: start; }
   @media (max-width: 1000px) { .p1 { grid-template-columns: 1fr; } }
-  .hero { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 24px 24px 22px; margin-bottom: 20px; color: #fff;
-    background: linear-gradient(125deg, #4B47D6 0%, #7B5CF0 55%, #C76AE8 100%); display: flex; gap: 22px; align-items: flex-end; flex-wrap: wrap; box-shadow: 0 18px 40px -18px #5B4BE0; }
-  .hero::before { content: ""; position: absolute; width: 18rem; height: 18rem; right: -5rem; top: -9rem; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.28), transparent 65%); pointer-events: none; }
-  .hero::after { content: ""; position: absolute; width: 10rem; height: 10rem; right: 9rem; bottom: -6rem; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.25); pointer-events: none; }
-  .hero .hi { flex: 1 1 16rem; position: relative; }
-  .hero .date { margin: 0; opacity: .8; font-size: 13px; font-weight: 600; }
-  .hero h2 { margin: 2px 0 3px; font-size: 30px; font-weight: 800; letter-spacing: -.025em; line-height: 1.1; }
-  .hero p { margin: 0; opacity: .9; }
-  .kpis { display: flex; gap: 9px; position: relative; flex-wrap: wrap; }
-  .kpis div { background: rgba(255,255,255,.16); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.25); border-radius: 14px; padding: 9px 13px; min-width: 82px; }
-  .kpis b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; }
-  .kpis span { font-size: 12px; opacity: .85; }
-  .kpis .kwarn b { color: #FFD3D6; }
-  .hero-link { border: 0; background: rgba(255,255,255,.18); color: #fff; padding: 2px 10px; border-radius: 8px; font-weight: 700; margin-left: 4px; }
-  .hero-link:hover { background: rgba(255,255,255,.3); }
+  .hero { position: relative; border-radius: var(--r-lg); padding: 22px 24px; margin-bottom: 20px; color: var(--hero-ink);
+    background: repeating-linear-gradient(180deg, transparent 0 23px, rgba(255,255,255,.08) 23px 24px), var(--hero-bg);
+    border-left: 6px solid var(--signal); display: flex; gap: 22px; align-items: flex-end; flex-wrap: wrap; }
+  .hero a, .hero b, .hero strong { color: inherit; }
+    .hero .hi { flex: 1 1 16rem; position: relative; }
+  .hero .date { margin: 0; color: #FFD6EA; font-size: 13px; font-weight: 600; }
+  .hero h2 { margin: 2px 0 6px; font-family: var(--display); font-stretch: 112%; font-size: 30px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
+  .hero p { margin: 0; color: color-mix(in srgb, var(--hero-ink) 80%, transparent); }
+  .kpis { display: flex; gap: 0; position: relative; flex-wrap: wrap; }
+  .kpis div { padding: 0 22px; min-width: 82px; border-left: 1px solid rgba(255,255,255,.22); }
+  .kpis b { display: block; font-family: var(--display); font-stretch: 112%; font-size: 40px; font-weight: 700; line-height: 1; }
+  .kpis span { font-size: 12px; color: color-mix(in srgb, var(--hero-ink) 75%, transparent); }
+  .kpis .kwarn b { color: #FFC2DF; }
+  .hero-link { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: var(--hero-ink); padding: 2px 10px; border-radius: 6px; font-weight: 600; margin-left: 4px; }
+  .hero-link:hover { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.5); }
   #tasksView .hero, #sprintView .hero { margin-bottom: 0; }
-  .attn { background: linear-gradient(135deg, var(--late-bg), var(--panel) 70%); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--sh-1); }
+  .attn { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--late); border-radius: var(--r-md); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--sh-1); }
   .attn h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-  .attn h3::before { content: "!"; width: 21px; height: 21px; border-radius: 50%; background: var(--late); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+  .attn h3::before { content: "!"; width: 21px; height: 21px; border-radius: 50%; background: var(--late); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
   .attn-row { display: flex; align-items: center; gap: 11px; padding: 10px 12px; margin-top: 8px; flex-wrap: wrap; background: var(--raised); border-radius: var(--r-sm); box-shadow: var(--sh-1); cursor: pointer; }
   .attn-row .t { flex: 1 1 15rem; min-width: 0; font-weight: 600; }
   .attn-row .t > div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .attn-row .acts { display: flex; gap: 6px; }
   .ok-msg { color: var(--done); font-weight: 700; margin: 0; }
-  .epic { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 14px; overflow: hidden; box-shadow: var(--sh-1); }
+  .epic { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ec, var(--line)); border-radius: var(--r-md); margin-bottom: 14px; overflow: hidden; box-shadow: var(--sh-1); }
   .epic-h { display: flex; align-items: center; gap: 12px; padding: 14px 18px; width: 100%; border: 0; background: none; text-align: left; border-radius: 0; box-shadow: none; }
-  .epic-h .name { font-weight: 800; flex: 1; display: flex; align-items: center; gap: 9px; font-size: 15px; min-width: 0; }
-  .epic-h .name::before { content: ""; width: 12px; height: 12px; border-radius: 5px; background: var(--ec); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ec) 18%, transparent); flex: none; }
+  .epic-h .name { font-family: var(--display); font-stretch: 112%; font-weight: 700; flex: 1; font-size: 15px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .epic-h .bar { width: 7rem; }
   .epic-h .bar > i { background: var(--ec); }
   .epic-h .cnt { font-size: 13px; color: var(--muted); min-width: 4.5rem; text-align: right; font-weight: 500; }
@@ -194,35 +195,35 @@
   .ring .ring-bg { stroke: var(--sunk); }
   .ring .ring-fg { stroke: url(#rg); stroke-dasharray: 326.7; transition: stroke-dashoffset .6s ease; }
   .ring-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .ring-c b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .ring-c b { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
   .ring-c span { font-size: 12px; color: var(--muted); }
   .days { display: flex; gap: 4px; margin: 8px 0 0; }
   .days i { flex: 1; height: 8px; border-radius: 4px; background: var(--sunk); }
   .days i.past { background: var(--accent); opacity: .4; }
-  .days i.now { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .days i.now { background: var(--accent); }
   .stat { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
   .stat:first-of-type { border-top: 0; }
-  .stat b { font-weight: 800; font-size: 16px; }
+  .stat b { font-weight: 700; font-size: 16px; }
   button.stat { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 7px 0; box-shadow: none; font-weight: 400; }
   button.stat:hover { color: var(--accent); }
   .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
   .feed li { display: flex; gap: 9px; font-size: 13px; align-items: flex-start; }
-  .feed li i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-style: normal; font-size: 11px; font-weight: 800; }
+  .feed li i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-style: normal; font-size: 11px; font-weight: 700; }
   .feed li small { display: block; color: var(--faint); }
   .feed .empty-f { color: var(--faint); }
 
   /* ---------- 2. Tablero ---------- */
   .p2-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
-  .p2-head h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+  .p2-head h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
   .p2-head .bar { flex: 1 1 10rem; max-width: 22rem; height: 9px; }
   .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .mav { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #FFB86B, #F0629B); color: #fff; display: inline-grid; place-items: center; font-size: 9px; font-weight: 800; flex: none; }
+  .mav { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #FFB86B, #F0629B); color: #fff; display: inline-grid; place-items: center; font-size: 9px; font-weight: 700; flex: none; }
   /* Carriles por Historia: cada Historia es una fila con sus subtareas repartidas en las tres columnas */
   .lanes { overflow-x: auto; padding-bottom: 8px; }
   .lanes > * { min-width: 46rem; }
   .lanes-h, .lane-b { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .lanes-h { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px 0 8px; }
-  .lanes-h > div { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 10px; background: var(--panel);
+  .lanes-h > div { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 6px; background: var(--panel);
     border: 1px solid var(--line); border-top: 3px solid var(--cc); font-size: 12px; font-weight: 700; color: var(--muted); }
   .lanes-h > div[data-col="new"], .cell[data-col="new"] { --cc: var(--todo); } .lanes-h > div[data-col="indeterminate"], .cell[data-col="indeterminate"] { --cc: var(--prog); }
   .lanes-h > div[data-col="done"], .cell[data-col="done"] { --cc: var(--done); }
@@ -234,10 +235,10 @@
   .lane-h .nm:hover { color: var(--accent); }
   .lane-h .bar { width: 6rem; height: 7px; }
   .lane-b { padding: 0 10px 10px; }
-  .cell { background: color-mix(in srgb, var(--sunk) 70%, transparent); border-radius: 12px; padding: 7px; min-height: 3.4rem; display: flex; flex-direction: column; gap: 7px;
+  .cell { background: color-mix(in srgb, var(--sunk) 70%, transparent); border-radius: 6px; padding: 7px; min-height: 3.4rem; display: flex; flex-direction: column; gap: 7px;
     border-top: 2px solid color-mix(in srgb, var(--cc) 45%, transparent); }
   .cell.over { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--accent-soft); }
-  .scard { background: var(--raised); border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; box-shadow: var(--sh-1); cursor: pointer; font-size: 13px; }
+  .scard { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; box-shadow: var(--sh-1); cursor: pointer; font-size: 13px; }
   .scard[draggable="true"] { cursor: grab; }
   .scard.lateC { box-shadow: inset 3px 0 0 var(--late), var(--sh-1); }
   .scard input { margin-top: 2px; accent-color: var(--done); width: 15px; height: 15px; flex: none; }
@@ -250,7 +251,7 @@
   /* ---------- 3. Tabla con panel ---------- */
   .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
   .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 13px; font-weight: 600; font-size: 13px; display: inline-flex; gap: 7px; align-items: center; box-shadow: var(--sh-1); }
-  .chip b { font-weight: 800; color: var(--muted); }
+  .chip b { font-weight: 700; color: var(--muted); }
   .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .chip.on b { color: inherit; opacity: .7; }
   .chip.alert b { color: var(--late); }
@@ -265,7 +266,7 @@
   .tr .ttl b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tr .prog { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   .tr .prog .bar { flex: 1; }
-  .grp { padding: 9px 18px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 800; display: flex; gap: 8px; align-items: center; color: var(--ec);
+  .grp { padding: 9px 18px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; display: flex; gap: 8px; align-items: center; color: var(--ec);
     background: color-mix(in srgb, var(--ec) 6%, transparent); }
   .grp::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ec); }
   @media (max-width: 760px) { .tr { grid-template-columns: minmax(0, 1fr) auto; } .tr .prog, .tr .dcol { display: none; } }
@@ -275,40 +276,40 @@
     transform: translateX(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1), visibility .25s; z-index: 20; display: flex; flex-direction: column; visibility: hidden; }
   .drawer.open { transform: none; visibility: visible; }
   .drawer.narrow { width: min(24rem, 100%); z-index: 18; }
-  .dr-h { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: flex-start; background: linear-gradient(180deg, var(--accent-soft), var(--panel)); }
+  .dr-h { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: flex-start; background: var(--panel); }
   .dr-h > div { min-width: 0; flex: 1; }
   .dr-h h3 { margin: 8px 0 3px; font-size: 18px; line-height: 1.3; }
-  .dr-h .x { margin-left: auto; border: 0; background: var(--raised); border-radius: 10px; width: 34px; height: 34px; flex: none; box-shadow: var(--sh-1); padding: 0; }
+  .dr-h .x { margin-left: auto; border: 0; background: var(--raised); border-radius: 6px; width: 34px; height: 34px; flex: none; box-shadow: var(--sh-1); padding: 0; }
   .dr-b { padding: 18px 20px; overflow: auto; flex: 1; display: grid; gap: 16px; align-content: start; }
   .dr-f { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
   .fields { display: grid; grid-template-columns: 6.5rem 1fr; gap: 10px 12px; align-items: center; margin: 0; font-size: 14px; }
   .fields dt { color: var(--muted); }
   .fields dd { margin: 0; min-width: 0; }
-  .dr-note { font-size: 13px; padding: 8px 11px; border-radius: 10px; background: var(--sunk); }
+  .dr-note { font-size: 13px; padding: 8px 11px; border-radius: 6px; background: var(--sunk); }
   .dr-note.warn { color: var(--prog); background: var(--prog-bg); }
   .dr-label { font-size: 13px; color: var(--muted); display: grid; gap: 5px; }
   .subs h4 { margin: 0 0 8px; font-size: 14px; display: flex; justify-content: space-between; }
-  .sub-i { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; margin-top: 6px; border-radius: 10px; background: var(--sunk); font-size: 14px; }
+  .sub-i { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; margin-top: 6px; border-radius: 6px; background: var(--sunk); font-size: 14px; }
   .sub-i input { margin-top: 3px; accent-color: var(--done); width: 16px; height: 16px; flex: none; }
   .sub-i span { flex: 1; min-width: 0; cursor: pointer; }
   .sub-i span:hover { color: var(--accent); }
   .sub-i.d span { color: var(--muted); text-decoration: line-through; }
   .sub-add { display: flex; gap: 6px; margin-top: 8px; }
-  .scrim { position: fixed; inset: 0; background: rgba(15,15,40,.3); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 19; }
+  .scrim { position: fixed; inset: 0; background: rgba(15,15,40,.3); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 19; }
   .scrim.open { opacity: 1; pointer-events: auto; }
-  .al-group summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 10px 10px; border-radius: 10px; font-weight: 700; list-style: none; }
+  .al-group summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 10px 10px; border-radius: 6px; font-weight: 700; list-style: none; }
   .al-group summary::-webkit-details-marker { display: none; }
   .al-group summary:hover { background: var(--sunk); }
   .al-group b.late { color: var(--late); } .al-group b.soon { color: var(--prog); }
-  .al-item { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 10px 8px 14px; border-radius: 10px; cursor: pointer; font-size: 13px; }
+  .al-item { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 10px 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
   .al-item:hover { background: var(--sunk); }
   .al-item > div { min-width: 0; }
   .al-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .al-empty { margin: 2px 14px 8px; }
-  .stmenu { position: fixed; z-index: 30; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh-2); padding: 5px; display: grid; gap: 2px; }
+  .stmenu { position: fixed; z-index: 30; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--sh-2); padding: 5px; display: grid; gap: 2px; }
   .stmenu button { border: 0; background: none; text-align: left; justify-content: flex-start; box-shadow: none; }
   .stmenu button:hover { background: var(--sunk); }
-  .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 150%); background: var(--ink); color: var(--bg); padding: 10px 16px 10px 12px; border-radius: 14px;
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 150%); background: var(--ink); color: var(--bg); padding: 10px 16px 10px 12px; border-radius: 6px;
     font-weight: 600; font-size: 14px; display: flex; gap: 9px; align-items: center; box-shadow: 0 14px 30px rgba(0,0,0,.25); z-index: 40; opacity: 0;
     transition: transform .3s cubic-bezier(.2,.9,.3,1.2), opacity .2s; }
   .toast i { width: 22px; height: 22px; border-radius: 50%; background: var(--done); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 12px; }
@@ -319,11 +320,61 @@
   /* ---------- Vista Tareas (desglose con IA) ---------- */
   .defaults { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; padding: 11px 16px; background: var(--accent-soft); border-radius: var(--r-sm); align-items: center; }
   .defaults b { font-weight: 700; }
-  .tabs { display: flex; gap: 3px; background: var(--sunk); padding: 3px; border-radius: 11px; }
+  .tabs { display: flex; gap: 3px; background: var(--sunk); padding: 3px; border-radius: 6px; }
   .tabs button { border: none; background: none; padding: 5px 12px; border-radius: 8px; color: var(--muted); box-shadow: none; }
   .tabs button.on { background: var(--raised); color: var(--ink); box-shadow: var(--sh-1); }
   .drop { border: 2px dashed var(--line); border-radius: var(--r-md); padding: 26px; text-align: center; color: var(--muted); cursor: pointer; }
   .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  /* ---------- Reporte de errores ---------- */
+  .bg-drop { margin-top: 10px; padding: 14px; font-size: 13px; }
+  .bg-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .bg-thumbs:empty { display: none; }
+  .bg-thumb { position: relative; width: 112px; height: 76px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: var(--sunk); }
+  .bg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bg-thumb button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(0,0,0,.6); color: #fff; border: 0; font-size: 13px; line-height: 1; }
+  .bg-add { width: 112px; height: 76px; border-style: dashed; color: var(--muted); font-weight: 600; font-size: 12px; }
+  .bug-list { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--raised); }
+  .bug-row + .bug-row { border-top: 1px solid var(--line); }
+  .bug-sum { display: flex; gap: 8px; align-items: center; padding: 10px 14px; cursor: pointer; flex-wrap: wrap; }
+  .bug-sum:hover { background: var(--sunk); }
+  .bug-sum input[type=checkbox], .bug-head-row input { width: auto; margin: 0; }
+  .bug-sum.chk { background: var(--accent-soft); }
+  .bug-head-row { display: flex; gap: 8px; align-items: center; padding: 8px 14px; background: var(--sunk); border-bottom: 1px solid var(--line); }
+  .bg-bulk { border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 10px; }
+  .bg-bulk select { max-width: 200px; }
+  .bug-sum .t { flex: 1 1 18rem; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bug-sum .chev { color: var(--faint); transition: transform .15s; }
+  .bug-row.open { background: var(--panel); box-shadow: inset 3px 0 0 var(--accent); }
+  .bug-row.open .bug-sum { border-bottom: 1px solid var(--line); }
+  .bug-row.open .chev { transform: rotate(180deg); }
+  .bug-body { padding: 14px 16px 16px; display: grid; gap: 12px; }
+  .kind.k-error { background: var(--late-bg); color: var(--late); }
+  .kind.k-bug { background: var(--accent-soft); color: var(--accent); }
+  .kind.k-mejora { background: var(--done-bg); color: var(--done); }
+  .bug-grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bug { border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; display: grid; gap: 12px; background: var(--raised); }
+  .bug + .bug { margin-top: 14px; }
+  .bug-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bug-grid { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bug-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 800px) { .bug-grid, .bug-grid.two, .bug-grid.five { grid-template-columns: 1fr; } }
+  .bug-body label.f { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .bug-body label.f > input, .bug-body label.f > select, .bug-body label.f > textarea { font-size: 14px; font-weight: 400; color: var(--ink); }
+  .bug-body .title-row { display: flex; gap: 8px; align-items: center; }
+  .bug-body .title-row .pre { font-weight: 700; white-space: nowrap; color: var(--accent); }
+  .bug-body .title-row input { font-weight: 700; font-size: 15px; }
+  .bug-body .title-row input.proj { width: 9.5rem; flex: none; color: var(--accent); font-weight: 700; }
+  .bug-body textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .bug-body .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .bug-body details summary { cursor: pointer; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .bug-body details pre { white-space: pre-wrap; font-size: 12px; background: var(--sunk); padding: 10px; border-radius: 6px; margin: 6px 0 0; }
+  .bug.done { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 12px 16px; }
+  .bug.done b { font-size: 14px; }
+  .kind.bugk { background: var(--late-bg); color: var(--late); }
+  .note.warn-note { background: var(--prog-bg); color: var(--ink); }
+  .note a { color: inherit; font-weight: 700; }
+  .kind.impk { background: var(--prog-bg); color: var(--prog); }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .filters select, .filters input { width: auto; max-width: 220px; }
   .table-wrap { overflow-x: auto; }
@@ -355,11 +406,11 @@
   .bulk { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 9px 18px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
   .bulk select, .bulk input { width: auto; }
   .results li { margin-bottom: 3px; }
-  .push { border: 0; border-radius: 11px; padding: 7px 14px; font-weight: 700; }
-  .push.ready { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); box-shadow: 0 6px 16px -6px var(--accent); }
+  .push { border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; }
+  .push.ready { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); }
 
   dialog { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 32px)); box-shadow: var(--sh-2); }
-  dialog::backdrop { background: rgba(15,15,40,.35); backdrop-filter: blur(2px); }
+  dialog::backdrop { background: rgba(15,15,40,.35); }
   .dlg-head { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; }
   .dlg-head h3 { margin: 0; font-size: 17px; flex: 1; }
   .dlg-body { padding: 18px 20px; display: grid; gap: 12px; }
@@ -373,8 +424,7 @@
   /* ---------- Vista Avance del sprint ---------- */
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 10px 0 16px; }
   .tile { border: 1px solid var(--line); border-radius: var(--r-md); padding: 13px 15px; background: var(--raised); box-shadow: var(--sh-1); }
-  .tile .v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tile .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--ink); }
   /* Vista de gráficas: la tarjeta exterior es solo la barra de filtros; cada informe va en su caja */
   .sp-card { background: none; border: 0; box-shadow: none; }
   .sp-card > .card-head { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--sh-1); }
@@ -389,7 +439,7 @@
   .chart svg { display: block; width: 100%; overflow: visible; }
   .chart text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
   .chart-title { font-size: 13px; font-weight: 700; margin: 4px 0 2px; }
-  .tip { position: absolute; pointer-events: none; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 12px; box-shadow: var(--sh-2); max-width: 320px; z-index: 2; }
+  .tip { position: absolute; pointer-events: none; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; font-size: 12px; box-shadow: var(--sh-2); max-width: 320px; z-index: 2; }
   .tip b { font-variant-numeric: tabular-nums; }
   .tip em { font-style: normal; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
   .day-table { min-width: 0; width: auto; }
@@ -435,6 +485,9 @@
     <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
   <button id="nav-sprint" onclick="setView('sprint')" title="Avance del sprint" aria-label="Avance del sprint">
     <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M5 15l4-4 3 3 6-7"/><path d="M15 7h3v3"/></svg></button>
+  <button id="nav-bugs" onclick="setView('bugs')" title="Reporte de errores" aria-label="Reporte de errores">
+    <svg viewBox="0 0 24 24"><rect x="7.5" y="7" width="9" height="13" rx="4.5"/><path d="M12 11v9M9.5 7.5a2.5 2.5 0 0 1 5 0M7.5 12H4M20 12h-3.5M7.8 16.5l-3 2M16.2 16.5l3 2M7.8 9l-3-2M16.2 9l3-2"/></svg>
+    <span class="badge" id="bgBadge" hidden></span></button>
   <span class="grow"></span>
   <button onclick="toggleTheme()" title="Modo claro / oscuro" aria-label="Cambiar entre modo claro y oscuro">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2 1.2M17.8 15.3l2 1.2M4.2 16.5l2-1.2M17.8 8.7l2-1.2"/><circle cx="12" cy="12" r="7"/></svg></button>
@@ -454,7 +507,7 @@
     <button class="bell" onclick="mwDrawer()" title="Alertas">🔔 <span class="badge" id="mwBell" hidden></span></button>
   </div>
   <!-- Desglose con IA -->
-  <div class="tb-group" id="tbTasks" hidden>
+  <div class="tb-group" id="tbAI" hidden>
     <label class="muted" style="display:flex;gap:6px;align-items:center">IA
       <select id="provider">
         <option value="claude_code">Claude (mi cuenta)</option>
@@ -463,6 +516,8 @@
       </select>
     </label>
     <button onclick="openConfig()">⚙️ Configuración</button>
+  </div>
+  <div class="tb-group" id="tbTasks" hidden>
     <button class="push ready" id="pushBtn" onclick="pushToJira()">Subir a Jira</button>
   </div>
   <span class="status" id="jiraStatus">Conectando con Jira…</span>
@@ -556,6 +611,35 @@
     <div class="chips" id="p3-chips"></div>
     <div class="tbl" id="p3-table"></div>
     <p class="muted">Haz clic en una fila para ver y editar el detalle.</p>
+  </section>
+</main>
+
+<main id="bugsView" hidden>
+  <div class="hero" style="margin-bottom:0"><div class="hi"><p class="date">Reporte de errores</p><h2>Reporta un fallo</h2>
+      <p>Cuenta qué pasó y pega el mensaje o la captura: la IA lo redacta con el formato del equipo y tú lo revisas antes de crearlo en Jira como Error.</p></div>
+    <div class="kpis"><div class="kwarn"><b id="bg-k-draft">0</b><span>borradores</span></div><div><b id="bg-k-jira">0</b><span>creados en Jira</span></div></div></div>
+
+  <section class="card">
+    <div class="card-head"><h2>Nuevo reporte</h2><span class="spacer"></span><span class="muted" id="bgDefaults"></span></div>
+    <div class="card-body">
+      <textarea id="bgText" rows="6" placeholder="¿Qué hacías, qué esperabas y qué pasó? Pega aquí el mensaje de error o la traza; las capturas se pueden pegar con Ctrl+V. (Ctrl+Enter para redactar)&#10;Ej.: En la intranet, módulo Inventario, al darle editar al ítem DESCANSAPIES de la categoría Bodega 2026 sale error 500: Call to a member function format() on string"></textarea>
+      <div class="drop bg-drop" id="bgDrop" onclick="$('bgFiles').click()">
+        <input type="file" id="bgFiles" multiple accept="image/*" hidden onchange="bgPick(this.files); this.value=''">
+        <span>📎 Arrastra o pega capturas de pantalla, o haz clic para elegirlas</span>
+      </div>
+      <div class="bg-thumbs" id="bgNewThumbs"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <label class="muted" style="display:flex;gap:6px;align-items:center">Proyecto <select id="bgEpic" style="width:auto;max-width:280px"></select></label>
+        <button class="primary" id="bgBtn" onclick="bgCreate()">Redactar con IA</button>
+      </div>
+      <div id="bgNote"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Reportes</h2><div class="seg" id="bgTabs"></div><span class="spacer"></span>
+      <button class="ghost" onclick="bgLoad()" title="Volver a cargar">↻</button></div>
+    <div class="card-body" id="bgList"><div class="empty">Cargando…</div></div>
   </section>
 </main>
 
@@ -746,6 +830,7 @@ async function init() {
   if (v === 'mine') v = 'bandeja';
   setView(v || 'bandeja');
   if (cfg.jira && !MINE_VIEWS.includes(v || 'bandeja')) { mwInitUsers(); mwLoad(); }  // en segundo plano, para el contador de alertas
+  if (!bg.list) api('/api/bugs').then(l => { bg.list = l; bgRender(); }).catch(() => {});  // contador de borradores de errores
 }
 
 function renderJiraStatus() {
@@ -769,6 +854,7 @@ function renderDefaults() {
     en 🏃 <b>${esc(d.sprint_name || 'ningún sprint')}</b> (si no tienen Historia; si la tienen, van como subtareas en su sprint), del 📅 <b>${d.start_date ? fmtDate(d.start_date) : `hoy (${fmtDate(autoStart())})`}</b>
     al <b>${d.due_date ? fmtDate(d.due_date) : `fin de mes (${fmtDate(autoDue())})`}</b>.
     <button class="hero-link" onclick="openConfig()">Cambiar</button>`;
+  $('bgDefaults').innerHTML = `Se crean para 👤 <b>${esc(d.assignee_name || cfg?.jira?.me || 'sin responsable')}</b> · en el backlog · 📅 ${d.start_date ? fmtDate(d.start_date) : 'hoy'} → ${d.due_date ? fmtDate(d.due_date) : 'fin de mes'}`;
 }
 function userOptions(selectedId, empty = '— Sin responsable —', selectedName = null) {
   const missing = selectedId && !users().some(u => u.accountId === selectedId);
@@ -860,9 +946,16 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => pickFiles(e.dataTransfer.files));
 
-function setBusy(b, label = 'Desglosando…') {
+// Mientras la IA desglosa, el botón pulsado muestra el aviso de carga (como «Redactando…» en el reporte de errores)
+function setBusy(b, label = 'Desglosando…', btn = 'textBtn') {
   $('textBtn').disabled = b; $('pushBtn').disabled = b; $('fileBtn').disabled = b || !pickedFiles.length;
-  if (b) $('note').innerHTML = `<div class="note" style="background:var(--accent-soft)"><span class="spinner"></span> ${label}</div>`;
+  if (b) {
+    $(btn).innerHTML = `<span class="spinner"></span> ${label}`;
+    $('note').innerHTML = `<div class="note" style="background:var(--accent-soft)"><span class="spinner"></span> ${label}</div>`;
+  } else {
+    $('textBtn').textContent = 'Desglosar tareas';
+    $('fileBtn').textContent = pickedFiles.length > 1 ? `Desglosar ${pickedFiles.length} archivos` : 'Desglosar archivo';
+  }
 }
 function showNote(text, isErr = false) { $('note').innerHTML = `<div class="note ${isErr ? 'err' : ''}">${esc(text)}</div>`; }
 
@@ -880,7 +973,7 @@ async function breakdownFiles() {
   await flushSave();
   let total = 0, skipped = 0; const notes = [], toClose = [], dupes = [];
   for (const [i, f] of pickedFiles.entries()) {
-    setBusy(true, `Desglosando ${esc(f.name)} (${i + 1}/${pickedFiles.length})…`);
+    setBusy(true, `Desglosando ${esc(f.name)} (${i + 1}/${pickedFiles.length})…`, 'fileBtn');
     const fd = new FormData(); fd.append('file', f); fd.append('provider', $('provider').value);
     try { const r = await api('/api/breakdown/file', { method: 'POST', body: fd }); ws = r.workspace; total += r.added; skipped += r.skipped; notes.push(`${f.name}: ${r.note}`); toClose.push(...r.to_close); dupes.push(...r.duplicates); renderAll(); }
     catch (e) { setBusy(false); showNote(`Error en ${f.name}: ${e.message}`, true); return; }
@@ -1237,15 +1330,16 @@ const parseDay = (d) => { const [y, m, dd] = d.split('-').map(Number); return ne
 const isWeekend = (dt) => dt.getDay() === 0 || dt.getDay() === 6;
 const WD = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
-const VIEW_TITLES = { bandeja: 'Bandeja', tablero: 'Tablero', tabla: 'Tabla', tasks: 'Desglose con IA', sprint: 'Avance del sprint' };
-const VIEW_HASH = { bandeja: '#bandeja', tablero: '#tablero', tabla: '#tabla', tasks: '#tareas', sprint: '#sprint' };
+const VIEW_TITLES = { bandeja: 'Bandeja', tablero: 'Tablero', tabla: 'Tabla', tasks: 'Desglose con IA', sprint: 'Avance del sprint', bugs: 'Reporte de errores' };
+const VIEW_HASH = { bandeja: '#bandeja', tablero: '#tablero', tabla: '#tabla', tasks: '#tareas', sprint: '#sprint', bugs: '#errores' };
 function setView(v) {
   if (!VIEW_TITLES[v]) v = 'bandeja';
   const mine = MINE_VIEWS.includes(v);
-  $('tasksView').hidden = v !== 'tasks'; $('sprintView').hidden = v !== 'sprint'; $('mineView').hidden = !mine;
+  $('tasksView').hidden = v !== 'tasks'; $('sprintView').hidden = v !== 'sprint'; $('bugsView').hidden = v !== 'bugs'; $('mineView').hidden = !mine;
   for (const k of MINE_VIEWS) $('v-' + k).hidden = k !== v;
   for (const k of Object.keys(VIEW_TITLES)) $('nav-' + k).classList.toggle('on', k === v);
-  $('tbMine').hidden = !mine; $('kbar').hidden = !mine; $('tbTasks').hidden = v !== 'tasks';
+  $('tbMine').hidden = !mine; $('kbar').hidden = !mine; $('tbTasks').hidden = v !== 'tasks'; $('tbAI').hidden = v !== 'tasks' && v !== 'bugs';
+  if (v === 'bugs') bgShow();
   $('crumbs').innerHTML = `Tareas <span>/</span> ${VIEW_TITLES[v]}`;
   try { localStorage.setItem('view', v); } catch {}
   window.scrollTo(0, 0);
@@ -1477,7 +1571,7 @@ function drawBurnup(b, id) {
   if (id === 'spBurn') {  // el encabezado resume el informe del equipo
     $('spK-pct').textContent = scopeNow ? Math.round(100 * closedNow / scopeNow) + '%' : '0%';
     $('spK-pts').textContent = `${num(closedNow)}/${num(scopeNow)}`;
-    $('spHeroSub').textContent = closedNow >= guideAt(hoy) ? 'Vais por delante de la directriz. 🎉' : `Vais ${num(guideAt(hoy) - closedNow)} puntos por detrás de la directriz.`;
+    $('spHeroSub').textContent = closedNow >= guideAt(hoy) ? 'Vais por delante de la directriz.' : `Vais ${num(guideAt(hoy) - closedNow)} puntos por detrás de la directriz.`;
   }
   $(id + 'Info').innerHTML = `<b>Fecha</b> - ${fmtLargo(new Date(b.start))} - ${fmtLargo(new Date(planned))}${late ? ` <span class="warn">(fin previsto superado: ${b.finished ? `cerrado el ${fmtLargo(new Date(b.now))}` : 'el sprint sigue abierto'})</span>` : ''} · <span class="muted">${esc(b.field)}</span> ·
     cerrados <b>${num(closedNow)}</b> de <b>${num(scopeNow)}</b> · directriz ahora <b>${num(guideAt(hoy))}</b>
@@ -1972,7 +2066,7 @@ function renderP1() {
   const scopeTxt = { sprint: 'en el sprint', backlog: 'en el backlog', all: 'en total' }[mw.scope];
   const d = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
   $('p1-date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
-  $('p1-hello').textContent = me ? `Hola, ${(cfg.jira.me || '').split(' ')[0].replace(/^./, c => c.toUpperCase())} 👋` : `Tareas de ${who}`;
+  $('p1-hello').textContent = me ? `Tareas de ${(cfg.jira.me || '').split(' ')[0].replace(/^./, c => c.toUpperCase())}` : `Tareas de ${who}`;
   $('p1-sum').textContent = open.length ? `${me ? 'Tienes' : 'Tiene'} ${open.length} ${open.length === 1 ? 'historia o tarea abierta' : 'historias o tareas abiertas'} ${scopeTxt}.`
     : `No hay historias ni tareas abiertas ${scopeTxt}.`;
   const late = mwItems().filter(i => i.assigned && isLate(i)), need = mwItems().filter(i => i.assigned && (isLate(i) || isSoon(i))).sort(byDue);
@@ -2393,6 +2487,350 @@ function toggleTheme() {
   toast(dark ? 'Modo claro activado' : 'Modo oscuro activado');
   if (!$('sprintView').hidden) renderSprintChart();
 }
+
+// ---------- Reporte de errores ----------
+const bg = { list: null, tab: 'draft', pending: [], busy: false, open: null, sel: new Set() };
+const bgImg = (n) => `/api/bugs/images/${encodeURIComponent(n)}`;
+const bgDrafts = () => (bg.list || []).filter(b => b.status === 'borrador');
+// Épicas para errores: sin las viejas que se redirigen a la actual del mismo proyecto (BUG_EPIC_REDIRECT)
+const bgEpics = () => jiraEpics().filter(e => !(cfg?.bug_epic_redirect || {})[e.key]);
+
+function bgShow() {
+  const cur = $('bgEpic').value;
+  $('bgEpic').innerHTML = '<option value="">Que lo deduzca la IA</option>' + bgEpics().map(e => `<option value="${e.key}">${esc(e.summary)}</option>`).join('');
+  $('bgEpic').value = bgEpics().some(e => e.key === cur) ? cur : '';
+  if (!bg.list) bgLoad(); else bgRender();
+}
+async function bgLoad() {
+  try { bg.list = await api('/api/bugs'); bgRender(); }
+  catch (e) { $('bgList').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+}
+
+// Capturas del reporte nuevo (aún sin guardar): elegidas, arrastradas o pegadas
+function bgPick(files) {
+  for (const f of files) if (f.type.startsWith('image/')) bg.pending.push({ file: f, url: URL.createObjectURL(f) });
+  bgRenderPending();
+}
+function bgRenderPending() {
+  $('bgNewThumbs').innerHTML = bg.pending.map((p, i) => `<div class="bg-thumb"><img src="${p.url}" alt="Captura ${i + 1}">
+    <button onclick="bgUnpick(${i})" title="Quitar" aria-label="Quitar captura">×</button></div>`).join('');
+}
+function bgUnpick(i) { URL.revokeObjectURL(bg.pending[i].url); bg.pending.splice(i, 1); bgRenderPending(); }
+function bgPasteFiles(e) {
+  const files = [...(e.clipboardData?.items || [])].filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => {
+    const f = it.getAsFile(); return new File([f], `captura-${Date.now()}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type });
+  });
+  if (files.length) { e.preventDefault(); bgPick(files); }
+}
+
+async function bgCreate() {
+  const text = $('bgText').value.trim();
+  if (!text) return $('bgNote').innerHTML = '<div class="note err">Describe el error antes de redactarlo.</div>';
+  if (bg.busy) return;
+  bg.busy = true; $('bgBtn').disabled = true;
+  $('bgBtn').innerHTML = '<span class="spinner"></span> Redactando…'; $('bgNote').innerHTML = '';
+  const fd = new FormData();
+  fd.append('text', text); fd.append('provider', $('provider').value); fd.append('epic_key', $('bgEpic').value);
+  for (const p of bg.pending) fd.append('files', p.file, p.file.name);
+  try {
+    const b = await api('/api/bugs', { method: 'POST', body: fd });
+    (bg.list ||= []).unshift(b);
+    $('bgText').value = ''; bg.pending.forEach(p => URL.revokeObjectURL(p.url)); bg.pending = []; bgRenderPending();
+    await bgCollapse(); bg.tab = 'draft'; bg.open = b.id; bgRender();
+    document.getElementById('bug-' + b.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('Borrador listo: revísalo y créalo en Jira');
+  } catch (e) { $('bgNote').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+  finally { bg.busy = false; $('bgBtn').disabled = false; $('bgBtn').textContent = 'Redactar con IA'; }
+}
+
+const BG_KINDS = { Error: 'k-error', Bug: 'k-bug', Mejora: 'k-mejora' };
+const bgProj = (b) => b.epic_name || (b.project_name || '').toUpperCase();
+const bgTitle = (b) => `${bgProj(b) || 'PROYECTO'} - ${(b.title || '').replace(/\s+-\s+(error|bug|mejora)\s*$/i, '') || '(sin título)'} - ${b.kind}`;
+
+function bgRender() {
+  const drafts = bgDrafts(), done = (bg.list || []).filter(b => b.status !== 'borrador');
+  $('bg-k-draft').textContent = drafts.length; $('bg-k-jira').textContent = done.length;
+  $('bgBadge').textContent = drafts.length; $('bgBadge').hidden = !drafts.length;
+  $('bgTabs').innerHTML = [['draft', 'Borradores', drafts.length], ['jira', 'Creados en Jira', done.length]].map(([k, l, n]) =>
+    `<button class="${bg.tab === k ? 'on' : ''}" onclick="bgTab('${k}')">${l}<span class="cnt">${n}</span></button>`).join('');
+  const list = bg.tab === 'draft' ? drafts : done;
+  for (const id of [...bg.sel]) if (!list.some(b => b.id === id)) bg.sel.delete(id);  // solo lo visible
+  if (!list.length) return $('bgList').innerHTML = `<div class="empty">${bg.tab === 'draft' ? 'No hay borradores. Describe un error arriba y pulsa «Redactar con IA».' : 'Aún no has creado reportes en Jira desde aquí.'}</div>`;
+  const all = list.every(b => bg.sel.has(b.id));
+  $('bgList').innerHTML = bgBulkBar() + `<div class="bug-list">
+    <div class="bug-head-row"><input type="checkbox" ${all ? 'checked' : ''} onchange="bgSelAll(this.checked)" title="Seleccionar todos" aria-label="Seleccionar todos">
+      <span class="muted">${bg.sel.size ? `${bg.sel.size} de ${list.length} seleccionados` : `${list.length} ${bg.tab === 'draft' ? 'borradores' : 'creados en Jira'}`}</span></div>
+    ${list.map(bgRow).join('')}</div>`
+    + `<p class="muted" style="margin:10px 0 0">Haz clic en un reporte para ver y editar el detalle. Se crean en el backlog, sin sprint.</p>`;
+}
+async function bgTab(k) { await bgCollapse(); bg.tab = k; bgRender(); }
+
+// Fila compacta; al abrirla muestra el detalle (solo una abierta a la vez)
+function bgRow(b) {
+  const open = bg.open === b.id, draft = b.status === 'borrador';
+  const flag = b.related_key ? (b.related_done ? '<span class="kind impk" title="Reincidencia de un error cerrado">🔁 Reincidencia</span>'
+    : '<span class="kind bugk" title="Ya está reportado y abierto">⛔ Duplicado</span>') : '';
+  const warn = draft && !b.epic_key ? (b.project_name ? '<span class="kind" title="Se creará suelto, sin épica">Sin épica</span>'
+    : '<span class="kind impk" title="Falta la épica o el nombre del proyecto">Sin proyecto</span>') : '';
+  return `<article class="bug-row ${open ? 'open' : ''}" id="bug-${b.id}">
+    <div class="bug-sum ${bg.sel.has(b.id) ? 'chk' : ''}" onclick="bgToggle('${b.id}')" tabindex="0" onkeydown="if (event.key === 'Enter') bgToggle('${b.id}')" aria-expanded="${open}">
+      <input type="checkbox" ${bg.sel.has(b.id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="bgSelOne('${b.id}', this.checked)" aria-label="Seleccionar">
+      <span class="kind ${BG_KINDS[b.kind] || 'k-error'}" ${b.reported_kind && b.reported_kind !== b.kind ? `title="El reporte decía «${esc(b.reported_kind)}»; la IA lo clasificó como ${esc(b.kind)}"` : ''}>${esc(b.kind)}${b.reported_kind && b.reported_kind !== b.kind ? ' ⇄' : ''}</span>
+      ${draft ? '' : `<a class="ikey" href="${browse(b.jira_key)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(b.jira_key)} ↗</a>`}
+      <span class="t">${esc(draft ? bgTitle(b) : (b.jira_summary || bgTitle(b)))}</span>
+      ${flag}${warn}
+      ${b.priority ? `<span class="kind">${esc(b.priority)}</span>` : ''}
+      ${b.images.length ? `<span class="muted" title="Capturas">📎 ${b.images.length}</span>` : ''}
+      <span class="muted">${fmtHora(b.created_at)}</span>
+      <span class="chev" aria-hidden="true">▾</span>
+    </div>
+    ${open ? (draft ? bgDraftBody(b) : bgDoneBody(b)) : ''}
+  </article>`;
+}
+// ---------- Selección múltiple (como en Tareas) ----------
+function bgSelOne(id, on) { on ? bg.sel.add(id) : bg.sel.delete(id); bgRender(); }
+function bgSelAll(on) {
+  const list = (bg.list || []).filter(b => (b.status === 'borrador') === (bg.tab === 'draft'));
+  list.forEach(b => on ? bg.sel.add(b.id) : bg.sel.delete(b.id)); bgRender();
+}
+function bgBulkBar() {
+  const n = bg.sel.size;
+  if (!n) return '';
+  if (bg.tab !== 'draft') return `<div class="bulk bg-bulk"><b>${n} seleccionados</b><span class="spacer"></span>
+    <button class="danger" onclick="bgBulkRemove()">Quitar de la lista</button>
+    <button class="ghost" onclick="bg.sel.clear();bgRender()" title="Quitar la selección">✕</button></div>`;
+  return `<div class="bulk bg-bulk"><b>${n} seleccionados</b>
+    <select id="bbKind"><option value="">Tipo…</option>${Object.keys(BG_KINDS).map(k => `<option>${k}</option>`).join('')}</select>
+    <select id="bbEpic"><option value="">Épica…</option><option value="__none">— Sin épica (suelto) —</option>${bgEpics().map(e => `<option value="${e.key}">${esc(e.summary)}</option>`).join('')}</select>
+    <select id="bbPrio"><option value="">Prioridad…</option>${priorities().map(p => `<option>${esc(p)}</option>`).join('')}</select>
+    <select id="bbUser">${userOptions(null, 'Responsable…').replace('</option>', '</option><option value="__none">— Sin responsable —</option>')}</select>
+    <input id="bbPts" type="number" min="0" step="0.5" placeholder="Puntos" style="width:80px">
+    <button onclick="bgBulkApply()">Aplicar</button>
+    <span class="spacer"></span>
+    <button class="primary" onclick="bgBulkJira()">Crear en Jira</button>
+    <button class="danger" onclick="bgBulkRemove()">Descartar</button>
+    <button class="ghost" onclick="bg.sel.clear();bgRender()" title="Quitar la selección">✕</button></div>`;
+}
+// Cuerpo para guardar/crear un borrador tal como está guardado (con cambios opcionales encima)
+const bgBody = (b, ch = {}) => ({ title: b.title, epic_key: b.epic_key, module: b.module, submodule: b.submodule,
+  description: b.description, steps: b.steps, expected: b.expected, recommendation: b.recommendation, message: b.message,
+  priority: b.priority, assignee_id: b.assignee_id, story_points: b.story_points, related_key: b.related_key, kind: b.kind,
+  project_name: b.project_name || '', ...ch });
+const bgSelected = () => (bg.list || []).filter(b => bg.sel.has(b.id));
+
+async function bgBulkApply() {
+  const ch = {};
+  if ($('bbKind').value) ch.kind = $('bbKind').value;
+  if ($('bbEpic').value) ch.epic_key = $('bbEpic').value === '__none' ? null : $('bbEpic').value;
+  if ($('bbPrio').value) ch.priority = $('bbPrio').value;
+  if ($('bbUser').value) ch.assignee_id = $('bbUser').value === '__none' ? null : $('bbUser').value;
+  if ($('bbPts').value !== '') ch.story_points = Number($('bbPts').value);
+  if (!Object.keys(ch).length) return toast('Elige al menos un valor para aplicar', true);
+  await bgCollapse();
+  let ok = 0, errs = [];
+  for (const b of bgSelected()) {
+    try { bgPut(await api(`/api/bugs/${b.id}`, { method: 'PUT', body: JSON.stringify(bgBody(b, ch)) })); ok++; }
+    catch (e) { errs.push(`${b.title}: ${e.message}`); }
+  }
+  bgRender();
+  toast(errs.length ? `${ok} actualizados; ${errs.length} con error: ${errs.join(' · ')}` : `${ok} borradores actualizados`, errs.length > 0);
+}
+
+async function bgBulkRemove() {
+  const sel = bgSelected(), draft = bg.tab === 'draft';
+  const ok = await ask(draft ? `Descartar ${sel.length} borradores` : `Quitar ${sel.length} de la lista`,
+    draft ? 'Se borran estos borradores y sus capturas. No se ha creado nada en Jira.' : 'Se quitan solo de esta lista; las incidencias siguen en Jira.',
+    [{ label: 'Cancelar', value: false }, { label: draft ? 'Descartar' : 'Quitar', value: true, primary: true }]);
+  if (!ok) return;
+  if (sel.some(b => b.id === bg.open)) bg.open = null;
+  for (const b of sel) {
+    try { await api(`/api/bugs/${b.id}`, { method: 'DELETE' }); bg.list = bg.list.filter(x => x.id !== b.id); bg.sel.delete(b.id); }
+    catch (e) { toast(e.message, true); }
+  }
+  bgRender();
+}
+
+async function bgBulkJira() {
+  await bgCollapse();
+  const sel = bgSelected();
+  const blocked = sel.filter(b => !bgProj(b) || !b.title.trim() || (b.related_key && !b.related_done));
+  const go = sel.filter(b => !blocked.includes(b));
+  const why = (b) => !bgProj(b) ? 'sin épica ni proyecto' : !b.title.trim() ? 'sin título' : `duplicado de ${b.related_key}, que sigue abierto`;
+  if (!go.length) return toast(`Ninguno se puede crear: ${blocked.map(b => `${b.title || '(sin título)'} (${why(b)})`).join(' · ')}`, true);
+  const d = ws.defaults, count = (k) => go.filter(b => b.kind === k).length;
+  const ok = await ask(`Crear ${go.length} en Jira`, `<p>Se crearán en <b>${esc(cfg.jira?.project || 'Jira')}</b>, en el <b>backlog</b> (sin sprint),
+      del ${fmtDate(d.start_date || autoStart())} al ${fmtDate(d.due_date || autoDue())}:
+      ${['Error', 'Bug', 'Mejora'].filter(count).map(k => `${count(k)} ${k === 'Mejora' ? 'mejora(s) como Historia' : k + (count(k) > 1 ? 's' : '')}`).join(', ')}.</p>
+    ${go.some(b => !b.epic_key) ? `<p>⚠ ${go.filter(b => !b.epic_key).length} irán <b>sueltos, sin épica</b> (con el proyecto en el título).</p>` : ''}
+    <ul style="margin:6px 0;padding-left:18px">${go.map(b => `<li>${esc(bgTitle(b))}${!b.epic_key ? ' <span class="muted">(sin épica)</span>' : ''}${b.related_key ? ` <span class="muted">(🔁 enlazado con ${esc(b.related_key)})</span>` : ''}</li>`).join('')}</ul>
+    ${blocked.length ? `<p class="muted">No se crearán ${blocked.length}: ${blocked.map(b => `${esc(b.title || '(sin título)')} (${why(b)})`).join(' · ')}.</p>` : ''}`,
+    [{ label: 'Cancelar', value: false }, { label: `Crear ${go.length} en Jira`, value: true, primary: true }]);
+  if (!ok) return;
+  const done = [], errs = [], warns = [];
+  for (const [i, b] of go.entries()) {
+    toast(`Creando ${i + 1} de ${go.length}…`);
+    try {
+      const r = await api(`/api/bugs/${b.id}/jira`, { method: 'POST', body: JSON.stringify(bgBody(b)) });
+      bgPut(r.bug); bg.sel.delete(b.id); done.push(r.key);
+      if (r.warnings.length) warns.push(`${r.key}: ${r.warnings.join('; ')}`);
+    } catch (e) { errs.push(`${b.title}: ${e.message}`); }
+    bgRender();
+  }
+  const msg = [`${done.length} creados en Jira${done.length ? ` (${done.join(', ')})` : ''}`];
+  if (errs.length) msg.push(`${errs.length} con error: ${errs.join(' · ')}`);
+  if (warns.length) msg.push(`avisos: ${warns.join(' · ')}`);
+  toast(msg.join('. '), errs.length + warns.length > 0);
+}
+
+async function bgCollapse() {  // al cerrar un borrador se guarda lo que haya en pantalla
+  const cur = bg.open && bg.list.find(x => x.id === bg.open);
+  if (cur && cur.status === 'borrador' && document.getElementById('bug-' + cur.id)?.querySelector('[data-f]')) {
+    try { await bgSave(cur.id, true); } catch {}
+  }
+  bg.open = null;
+}
+async function bgToggle(id) {
+  const wasOpen = bg.open === id;
+  await bgCollapse();
+  if (!wasOpen) bg.open = id;
+  bgRender();
+  if (!wasOpen) document.getElementById('bug-' + id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function bgDoneBody(b) {
+  const sec = (t, v) => v ? `<div><div class="muted" style="font-weight:700">${t}</div><div style="white-space:pre-wrap">${esc(v)}</div></div>` : '';
+  return `<div class="bug-body">
+    ${b.related_key ? `<div class="note warn-note" style="margin:0">🔁 Reincidencia de <a href="${browse(b.related_key)}" target="_blank" rel="noopener">${esc(b.related_key)}</a> «${esc(b.related_summary)}».</div>` : ''}
+    <div class="muted">${esc(b.epic_name || '')}${b.assignee_name ? ` · 👤 ${esc(b.assignee_name)}` : ''}${b.module ? ` · ${esc(b.module)}${b.submodule ? ' / ' + esc(b.submodule) : ''}` : ''}</div>
+    ${sec('Descripción', b.description)}${sec('Pasos para reproducir', b.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'))}
+    ${sec('Resultado esperado', b.expected)}${sec('Recomendación', b.recommendation)}
+    ${b.images.length ? `<div class="bg-thumbs">${b.images.map(n => `<div class="bg-thumb"><a href="${bgImg(n)}" target="_blank" rel="noopener"><img src="${bgImg(n)}" alt="Captura" loading="lazy"></a></div>`).join('')}</div>` : ''}
+    <div class="actions"><a class="mini" href="${browse(b.jira_key)}" target="_blank" rel="noopener" style="text-decoration:none">Abrir ${esc(b.jira_key)} en Jira ↗</a>
+      <button class="ghost" onclick="bgRemove('${b.id}', false)" title="Quitar de esta lista (en Jira sigue)">Quitar de la lista</button></div>
+  </div>`;
+}
+
+function bgDraftBody(b) {
+  const epicOpts = '<option value="">— Sin épica (suelto) —</option>' + bgEpics().map(e =>
+    `<option value="${e.key}" ${e.key === b.epic_key ? 'selected' : ''}>${esc(e.summary)}</option>`).join('')
+    + (b.epic_key && !bgEpics().some(e => e.key === b.epic_key) ? `<option value="${b.epic_key}" selected>${esc(b.epic_name || b.epic_key)}</option>` : '');
+  const prioOpts = '<option value="">— Por defecto —</option>' + priorities().map(p => `<option ${p === b.priority ? 'selected' : ''}>${esc(p)}</option>`).join('');
+  const kindOpts = Object.keys(BG_KINDS).map(k => `<option ${k === b.kind ? 'selected' : ''}>${k}</option>`).join('');
+  const ta = (f, label, val, rows = 2, cls = '') => `<label class="f">${label}<textarea data-f="${f}" rows="${rows}" class="${cls}">${esc(val)}</textarea></label>`;
+  return `<div class="bug-body">
+    ${b.ai_note ? `<div class="note ${b.ai_note.startsWith('⚠') ? 'err' : ''}" style="margin:0">${esc(b.ai_note)}</div>` : ''}
+    <input type="hidden" data-f="related_key" value="${esc(b.related_key || '')}">
+    ${b.related_key ? `<div class="note ${b.related_done ? 'warn-note' : 'err'}" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1">${b.related_done
+        ? `🔁 <b>Reincidencia</b> de <a href="${browse(b.related_key)}" target="_blank" rel="noopener">${esc(b.related_key)}</a> «${esc(b.related_summary)}», que está <b>${esc(b.related_status)}</b>. Se puede crear: quedará enlazado y la descripción lo dirá.`
+        : `⛔ <b>Duplicado</b>: ya está reportado en <a href="${browse(b.related_key)}" target="_blank" rel="noopener">${esc(b.related_key)}</a> «${esc(b.related_summary)}», que sigue <b>${esc(b.related_status)}</b>. Un error solo se repite si el anterior está cerrado.`}</span>
+      <button class="mini" onclick="bgUnrelate('${b.id}')">No es el mismo error</button></div>` : ''}
+    ${b.kind_reason ? `<div class="note ${b.reported_kind && b.reported_kind !== b.kind ? 'warn-note' : ''}" style="margin:0;background:${b.reported_kind && b.reported_kind !== b.kind ? '' : 'var(--sunk)'}">
+      <b>Por qué es ${esc(b.kind)}:</b> ${esc(b.kind_reason)}${b.reported_kind && b.reported_kind !== b.kind
+        ? ` <b>El reporte lo llamaba «${esc(b.reported_kind)}»; la IA lo corrigió.</b>` : ''}</div>` : ''}
+    <div class="title-row"><span class="pre" data-pre ${b.epic_key ? '' : 'hidden'}>${esc(b.epic_name || '')} -</span>
+      <input data-f="project_name" class="proj" value="${esc(b.project_name || '')}" placeholder="PROYECTO" ${b.epic_key ? 'hidden' : ''}
+        title="Sin épica, el título empieza por el nombre del proyecto" aria-label="Proyecto del título" oninput="this.value = this.value.toUpperCase()"><span class="pre" ${b.epic_key ? 'hidden' : ''} data-dash>-</span>
+      <input data-f="title" value="${esc((b.title || '').replace(/\s+-\s+(error|bug|mejora)\s*$/i, ''))}" placeholder="Qué falla y dónde" aria-label="Título">
+      <span class="pre" data-suf>- ${esc(b.kind)}</span></div>
+    <div class="bug-grid five">
+      <label class="f">Tipo<select data-f="kind" onchange="bgTitleParts('${b.id}')" title="Error: no deja completar la acción · Bug: se completa pero se comporta mal · Mejora: no es un fallo">${kindOpts}</select></label>
+      <label class="f">Proyecto (épica)<select data-f="epic_key" onchange="bgTitleParts('${b.id}')">${epicOpts}</select></label>
+      <label class="f">Prioridad<select data-f="priority">${prioOpts}</select></label>
+      <label class="f">Responsable<select data-f="assignee_id">${userOptions(b.assignee_id, '— Sin responsable —', b.assignee_name)}</select></label>
+      <label class="f">Puntos<input data-f="story_points" type="number" min="0" step="0.5" value="${b.story_points ?? ''}"></label>
+    </div>
+    <div class="bug-grid two">
+      <label class="f">Módulo<input data-f="module" value="${esc(b.module)}"></label>
+      <label class="f">Submódulo / pantalla<input data-f="submodule" value="${esc(b.submodule)}"></label>
+    </div>
+    ${ta('description', 'Descripción', b.description, 3)}
+    ${ta('steps', 'Pasos para reproducir (uno por línea)', b.steps.join('\n'), Math.max(2, b.steps.length))}
+    <div class="bug-grid two">${ta('expected', 'Resultado esperado', b.expected)}${ta('recommendation', 'Recomendación', b.recommendation)}</div>
+    ${ta('message', 'Mensaje de error / traza', b.message, b.message ? 4 : 2, 'mono')}
+    <div><div class="muted" style="font-weight:700;margin-bottom:4px">Evidencia (se adjunta en Jira)</div>
+      <div class="bg-thumbs">${b.images.map(n => `<div class="bg-thumb"><a href="${bgImg(n)}" target="_blank" rel="noopener"><img src="${bgImg(n)}" alt="Captura" loading="lazy"></a>
+        <button onclick="bgDelImage('${b.id}', '${esc(n)}')" title="Quitar captura" aria-label="Quitar captura">×</button></div>`).join('')}
+        <label class="bg-add mini" style="display:grid;place-items:center;cursor:pointer">+ Captura<input type="file" accept="image/*" multiple hidden onchange="bgAddImages('${b.id}', this.files)"></label></div></div>
+    <details><summary>Texto original</summary><pre>${esc(b.source_text)}</pre></details>
+    <div class="actions"><span class="muted" style="margin-right:auto;align-self:center">Se crea en el backlog (sin sprint), con las fechas de ⚙️ Configuración</span>
+      <button class="danger" onclick="bgRemove('${b.id}', true)">Descartar</button>
+      <button onclick="bgSave('${b.id}')">Guardar</button>
+      <button class="primary" onclick="bgToJira('${b.id}', this)" ${b.related_key && !b.related_done ? 'disabled title="Duplicado de un error abierto"' : ''}>Crear en Jira</button></div>
+  </div>`;
+}
+
+function bgTitleParts(id) {
+  const card = document.getElementById('bug-' + id), sel = card.querySelector('[data-f=epic_key]');
+  card.querySelector('[data-pre]').textContent = `${sel.value ? sel.options[sel.selectedIndex].text : ''} -`;
+  for (const [q, show] of [['[data-pre]', !!sel.value], ['[data-f=project_name]', !sel.value], ['[data-dash]', !sel.value]]) card.querySelector(q).hidden = !show;
+  card.querySelector('[data-suf]').textContent = `- ${card.querySelector('[data-f=kind]').value}`;
+}
+function bgForm(id) {
+  const out = {}, card = document.getElementById('bug-' + id);
+  for (const el of card.querySelectorAll('[data-f]')) out[el.dataset.f] = el.value;
+  out.steps = out.steps.split('\n').map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
+  out.story_points = out.story_points === '' ? null : Number(out.story_points);
+  for (const k of ['epic_key', 'priority', 'assignee_id']) out[k] = out[k] || null;
+  out.title = out.title.replace(/\s+-\s+(error|bug|mejora)\s*$/i, '').trim();
+  return out;
+}
+const bgPut = (b) => { const i = bg.list.findIndex(x => x.id === b.id); if (i >= 0) bg.list[i] = b; };
+
+async function bgSave(id, quiet = false) {
+  try { const b = await api(`/api/bugs/${id}`, { method: 'PUT', body: JSON.stringify(bgForm(id)) }); bgPut(b); if (!quiet) toast('Borrador guardado'); return b; }
+  catch (e) { toast(e.message, true); throw e; }
+}
+async function bgUnrelate(id) {
+  document.querySelector(`#bug-${id} [data-f=related_key]`).value = '';
+  try { await bgSave(id, true); bgRender(); toast('Vínculo quitado: se tratará como un error nuevo'); } catch {}
+}
+async function bgAddImages(id, files) {
+  try {
+    await bgSave(id, true);
+    const fd = new FormData(); for (const f of files) fd.append('files', f, f.name);
+    bgPut(await api(`/api/bugs/${id}/images`, { method: 'POST', body: fd })); bgRender();
+  } catch (e) { toast(e.message, true); }
+}
+async function bgDelImage(id, name) {
+  try { await bgSave(id, true); bgPut(await api(`/api/bugs/${id}/images/${encodeURIComponent(name)}`, { method: 'DELETE' })); bgRender(); }
+  catch (e) { toast(e.message, true); }
+}
+async function bgRemove(id, draft) {
+  const ok = await ask(draft ? 'Descartar borrador' : 'Quitar de la lista',
+    draft ? 'Se borra este borrador y sus capturas. No se ha creado nada en Jira.' : 'Se quita solo de esta lista; la incidencia sigue en Jira.',
+    [{ label: 'Cancelar', value: false }, { label: draft ? 'Descartar' : 'Quitar', value: true, primary: true }]);
+  if (!ok) return;
+  try { await api(`/api/bugs/${id}`, { method: 'DELETE' }); bg.list = bg.list.filter(b => b.id !== id); bgRender(); }
+  catch (e) { toast(e.message, true); }
+}
+async function bgToJira(id, btn) {
+  const f = bgForm(id);
+  if (!f.title.trim()) return toast('Ponle un título al error', true);
+  const b = bg.list.find(x => x.id === id), epic = f.epic_key ? (jiraEpics().find(e => e.key === f.epic_key)?.summary || b.epic_name) : null;
+  if (!epic && !f.project_name.trim()) return toast('Elige la épica o escribe el nombre del proyecto para el título', true);
+  const d = ws.defaults, jt = { Error: 'un Error', Bug: 'un Bug (tipo 10114)', Mejora: 'una Historia de mejora' }[f.kind];
+  const ok = await ask(`Crear ${f.kind.toLowerCase()} en Jira`, `<p>Se creará en <b>${esc(cfg.jira?.project || 'Jira')}</b> ${jt} ${epic ? `en la épica <b>${esc(epic)}</b>` : '<b>suelto, sin épica</b>'}, en el <b>backlog</b>:</p>
+    <p><b>${esc(bgTitle({ ...f, epic_name: epic }))}</b></p>
+    <p class="muted">${f.assignee_id ? `Para ${esc(users().find(u => u.accountId === f.assignee_id)?.displayName || '')}, ` : 'Sin responsable, '}sin sprint,
+      del ${fmtDate(d.start_date || autoStart())} al ${fmtDate(d.due_date || autoDue())}${b.images.length ? `, con ${b.images.length} captura(s) adjunta(s)` : ''}.</p>
+    ${b.related_key && f.related_key ? `<p>🔁 Reincidencia: quedará enlazado con <b>${esc(b.related_key)}</b>.</p>` : ''}`,
+    [{ label: 'Cancelar', value: false }, { label: 'Crear en Jira', value: true, primary: true }]);
+  if (!ok) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creando…';
+  try {
+    const r = await api(`/api/bugs/${id}/jira`, { method: 'POST', body: JSON.stringify(f) });
+    bgPut(r.bug); bgRender();
+    bg.open = null; bgRender();
+    toast(`${f.kind} ${r.key} creado en Jira${r.warnings.length ? ` (avisos: ${r.warnings.join('; ')})` : ''}`, r.warnings.length > 0);
+  } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'Crear en Jira'; }
+}
+
+$('bgText').addEventListener('paste', bgPasteFiles);
+$('bgText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) bgCreate(); });
+for (const ev of ['dragover', 'dragenter']) $('bgDrop').addEventListener(ev, (e) => { e.preventDefault(); $('bgDrop').classList.add('over'); });
+for (const ev of ['dragleave', 'drop']) $('bgDrop').addEventListener(ev, () => $('bgDrop').classList.remove('over'));
+$('bgDrop').addEventListener('drop', (e) => { e.preventDefault(); bgPick(e.dataTransfer.files); });
 
 init();
 </script>

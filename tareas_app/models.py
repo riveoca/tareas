@@ -5,6 +5,8 @@ import calendar
 import uuid
 from datetime import date
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -43,6 +45,33 @@ class AIResult(BaseModel):
                                           "texto dice que ya se hicieron; no se crean de nuevo")
     epics: list[AIEpic] = Field(description="Solo las tareas NUEVAS, agrupadas por épica")
 
+
+
+class AIBug(BaseModel):
+    """Reporte de error redactado por la IA a partir de lo que cuenta quien lo encontró."""
+    model_config = ConfigDict(extra="forbid")
+
+    titulo: str = Field(description="Título diciente del fallo (qué falla y dónde), sin el nombre del proyecto ni el tipo")
+    epica: str | None = Field(description="Clave de la épica (proyecto) afectada, de la lista dada, o null si no se sabe")
+    proyecto: str = Field(description="Nombre corto de la aplicación afectada en MAYÚSCULAS (p.ej. PORTAL, CRM, "
+                                      "FACTURACION), o cadena vacía si no se sabe")
+    modulo: str = Field(description="Módulo de la aplicación donde ocurre, o cadena vacía")
+    submodulo: str = Field(description="Submódulo, pantalla o acción concreta, o cadena vacía")
+    descripcion: str = Field(description="Qué pasa: qué hace el usuario y qué responde el sistema (2-5 frases)")
+    pasos: list[str] = Field(description="Pasos para reproducirlo, uno por elemento, sin numerar")
+    resultado_esperado: str = Field(description="Qué debería pasar")
+    recomendacion: str = Field(description="Sugerencia de corrección si se deduce; si no, cadena vacía")
+    mensaje: str = Field(description="Mensaje de error o traza técnica copiados literalmente del texto, o cadena vacía")
+    prioridad: str | None = Field(description="Una de las prioridades disponibles, según el impacto, o null")
+    tipo_en_reporte: Literal["Error", "Bug", "Mejora"] | None = Field(
+        description="Cómo lo llama quien lo reporta (p.ej. escribe «BUG» o «error»), o null si no lo dice. Solo se anota")
+    motivo_tipo: str = Field(description="1-2 frases: qué intentaba hacer el usuario, si lo logró y qué salió mal; "
+                                         "de ahí sale el tipo")
+    tipo: Literal["Error", "Bug", "Mejora"] = Field(description="Error: la acción no se puede completar. Bug: se completa "
+                                                          "pero se comporta mal. Mejora: no es un fallo")
+    mismo_error: str | None = Field(description="Clave de un error de <errores_existentes> que sea el MISMO fallo "
+                                                "(misma pantalla y misma causa o síntoma), o null")
+    reply: str = Field(description="1-2 frases para quien reporta: qué entendiste y qué dato falta, si falta alguno")
 
 # ---------- Datos de la app ----------
 
@@ -113,3 +142,44 @@ class Workspace(BaseModel):
     created_at: str = ""
     plan: Plan = Plan()
     defaults: Defaults = Defaults()
+
+
+class BugReport(BaseModel):
+    """Reporte de error: borrador editable en la app hasta crearlo en Jira como incidencia de tipo Error."""
+    id: str = Field(default_factory=_new_id)
+    created_at: str = ""
+    status: str = "borrador"            # borrador | creado
+    source_text: str = ""               # lo que escribió quien lo reporta
+    ai_note: str = ""                   # comentario de la IA (o el fallo de la IA)
+    title: str = ""                     # sin el proyecto: se antepone al crear en Jira
+    epic_key: str | None = None
+    epic_name: str | None = None
+    project_name: str = ""              # aplicación (p.ej. PORTAL): primer tramo del título si no hay épica
+    module: str = ""
+    submodule: str = ""
+    description: str = ""
+    steps: list[str] = []
+    expected: str = ""
+    recommendation: str = ""
+    message: str = ""
+    is_bug: bool = True                 # (antiguo; ahora manda `kind`)
+    kind: str = ""                      # Error | Bug | Mejora: tipo en Jira y último tramo del título
+    kind_reason: str = ""               # por qué la IA eligió ese tipo
+    reported_kind: str | None = None    # cómo lo llamaba el reporte (la IA no se guía por eso)
+
+    def model_post_init(self, _ctx) -> None:
+        if not self.kind:  # borradores guardados antes de distinguir Error / Bug / Mejora
+            self.kind = "Error" if self.is_bug else "Mejora"
+    priority: str | None = None
+    assignee_id: str | None = None
+    assignee_name: str | None = None
+    story_points: float | None = 1
+    images: list[str] = []              # nombres de archivo en la carpeta de adjuntos
+    jira_key: str | None = None
+    jira_summary: str | None = None
+    # Error ya reportado que es el mismo fallo. Abierto = duplicado (no se crea); cerrado = reincidencia (se crea y
+    # se enlaza). Solo en errores: en tareas y subtareas no se admite ninguna repetición.
+    related_key: str | None = None
+    related_summary: str | None = None
+    related_status: str | None = None
+    related_done: bool = False

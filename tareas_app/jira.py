@@ -12,8 +12,9 @@ import httpx
 
 from .config import settings
 from .dedup import find_duplicate
-from .models import Epic, Plan, Task
+from .models import BugReport, Epic, Plan, Task, default_due_date, default_start_date
 
+BUG_TYPE_NAMES = ("error", "bug", "fallo", "defecto")
 SUBTASK_STORY_POINTS = 1  # cada subtarea vale 1 punto (decisión del usuario)
 STORY_POINT_FIELD_NAMES = ("story point estimate", "story points", "puntos de historia",
                            "estimación de puntos de historia")
@@ -689,6 +690,105 @@ class JiraClient:
         return results
 
 
+    # ---------- Reporte de errores ----------
+
+    def bug_type(self, kind: str = "Error") -> dict:
+        """Tipo de incidencia según la clase de reporte: Error (JIRA_ERROR_TYPE_ID, 10045), Bug (JIRA_BUG_TYPE_ID,
+        10114) o Mejora (JIRA_IMPROVEMENT_TYPE, por nombre: Historia)."""
+        types = self.issue_types()
+        if kind == "Mejora":
+            name = settings.jira_improvement_type.lower()
+            found = next((t for t in types if t["level"] == 0 and t["name"].lower() == name), None)
+            if not found:
+                raise JiraError(f"El proyecto no tiene el tipo «{settings.jira_improvement_type}» para las mejoras")
+            return found
+        wanted = settings.jira_bug_type_id if kind == "Bug" else settings.jira_error_type_id
+        found = next((t for t in types if t["id"] == wanted), None)
+        if not found:
+            raise JiraError(f"El proyecto no tiene el tipo de incidencia {wanted} para «{kind}» (revisa .env)")
+        return found
+
+    def _bug_type_ids(self) -> str:
+        return ", ".join(t["id"] for t in self.issue_types() if t["level"] == 0 and t["name"].lower() in BUG_TYPE_NAMES)
+
+    def existing_bugs(self, limit: int = 300) -> list[dict]:
+        """Errores del proyecto (los más recientes primero) con su estado, para detectar repetidos."""
+        ids = self._bug_type_ids()
+        if not ids:
+            return []
+        rows = self._search(f'project = "{self.project}" AND issuetype in ({ids}) ORDER BY created DESC',
+                            ["summary", "status", "parent", "resolutiondate", "created", "issuetype"], limit)
+        kind = {settings.jira_error_type_id: "Error", settings.jira_bug_type_id: "Bug"}
+        return [{"key": r["key"], "summary": r["fields"]["summary"], "status": r["fields"]["status"]["name"],
+                 "kind": kind.get(r["fields"]["issuetype"]["id"], r["fields"]["issuetype"]["name"]),
+                 "done": r["fields"]["status"]["statusCategory"]["key"] == "done",
+                 "epic": (r["fields"].get("parent") or {}).get("key"),
+                 "closed": (r["fields"].get("resolutiondate") or "")[:10] or None,
+                 "created": r["fields"]["created"][:10]} for r in rows]
+
+    def bug_state(self, key: str) -> dict:
+        f = self._request("GET", f"/issue/{key}", params={"fields": "summary,status"})["fields"]
+        return {"key": key, "summary": f["summary"], "status": f["status"]["name"],
+                "done": f["status"]["statusCategory"]["key"] == "done"}
+
+    def link(self, key: str, other: str, kind: str = "Relates") -> None:
+        self._request("POST", "/issueLink", json={"type": {"name": kind}, "inwardIssue": {"key": key},
+                                                  "outwardIssue": {"key": other}})
+
+    def bugs_by_epic(self) -> dict[str, int]:
+        """Cuántos errores hay ya bajo cada épica (para que la IA vea dónde los registra el equipo)."""
+        try:
+            ids = self._bug_type_ids()
+            if not ids:
+                return {}
+            rows = self._search(f'project = "{self.project}" AND issuetype in ({ids})', ["parent"], 2000)
+        except (JiraError, httpx.HTTPError):
+            return {}
+        out: dict[str, int] = defaultdict(int)
+        for r in rows:
+            # Jira omite "fields" entero cuando todos los campos pedidos están vacíos (p.ej. un error sin épica)
+            if (p := ((r.get("fields") or {}).get("parent") or {}).get("key")):
+                out[p] += 1
+        return dict(out)
+
+    def attach(self, key: str, path) -> None:
+        with open(path, "rb") as f:
+            r = self.http.post(f"/issue/{key}/attachments", headers={"X-Atlassian-Token": "no-check"},
+                               files={"file": (path.name.split("_", 1)[-1], f)})
+        if r.status_code >= 400:
+            raise JiraError(f"Jira {r.status_code} al adjuntar {path.name}: {r.text[:300]}")
+
+    def create_bug(self, bug: BugReport, summary: str, defaults, image_paths: list) -> dict:
+        """Crea el error, bug o mejora en Jira con la épica como padre, las fechas de la configuración y las capturas
+        como adjuntos. Siempre en el backlog: no se mete en ningún sprint. Devuelve {key, url, warnings}."""
+        sp_field, start_field = self.story_points_field(), self.start_date_field()
+        fields: dict = {"project": {"key": self.project}, "issuetype": {"id": self.bug_type(bug.kind)["id"]},
+                        "summary": summary[:250], "description": to_adf(bug_description(bug, bool(image_paths)))}
+        if bug.epic_key:
+            fields["parent"] = {"key": bug.epic_key}
+        # Sin responsable se envía explícito: así Jira no aplica un responsable por defecto del proyecto
+        fields["assignee"] = {"accountId": bug.assignee_id} if bug.assignee_id else None
+        if bug.priority:
+            fields["priority"] = {"name": bug.priority}
+        if sp_field and bug.story_points is not None:
+            fields[sp_field] = bug.story_points
+        start = defaults.start_date or default_start_date()
+        fields["duedate"] = defaults.due_date or default_due_date()
+        if start_field:
+            fields[start_field] = start
+        key, warnings = self._save_issue(None, fields, tuple(f for f in ("priority", "duedate", sp_field, start_field) if f))
+        if bug.related_key:
+            try:
+                self.link(key, bug.related_key)
+            except (JiraError, httpx.HTTPError) as e:
+                warnings.append(f"no se pudo enlazar con {bug.related_key}: {e}")
+        for path in image_paths:
+            try:
+                self.attach(key, path)
+            except (JiraError, httpx.HTTPError, OSError) as e:
+                warnings.append(str(e))
+        return {"key": key, "url": f"{settings.jira_url}/browse/{key}", "warnings": warnings}
+
 def _num(v) -> str:
     return "—" if v is None else f"{v:g}"
 
@@ -736,27 +836,77 @@ def adf_to_text(doc: dict | None) -> str:
     return "\n".join(out).strip()
 
 
-def to_adf(text: str) -> dict:
-    """Texto plano -> Atlassian Document Format (párrafos y viñetas simples)."""
-    content: list[dict] = []
-    bullets: list[dict] = []
+def bug_description(bug: BugReport, has_images: bool) -> str:
+    """Descripción del error con las secciones que usa el equipo en Jira."""
+    parts = []
+    if bug.related_key:
+        parts.append(f"Reincidencia de {bug.related_key} «{bug.related_summary or ''}», que estaba cerrado "
+                     f"({bug.related_status or 'cerrado'}): el error volvió a aparecer.")
+    head = [f"Módulo: {bug.module}" if bug.module else "", f"Submódulo: {bug.submodule}" if bug.submodule else ""]
+    if any(head):
+        parts.append("\n".join(h for h in head if h))
+    for title, body in (("Descripción", bug.description),
+                        ("Pasos para reproducir", "\n".join(f"{i}. {p}" for i, p in enumerate(
+                            [x.strip() for x in bug.steps if x.strip()], 1))),
+                        ("Resultado esperado", bug.expected), ("Recomendación", bug.recommendation)):
+        if body.strip():
+            parts.append(f"## {title}\n{body.strip()}")
+    if bug.message.strip():
+        parts.append(f"## Mensaje\n```\n{bug.message.strip()}\n```")
+    if has_images:
+        parts.append("## Evidencia\nCapturas adjuntas.")
+    return "\n\n".join(parts)
 
-    def flush_bullets():
-        if bullets:
-            content.append({"type": "bulletList", "content": list(bullets)})
-            bullets.clear()
+
+def to_adf(text: str) -> dict:
+    """Texto plano -> Atlassian Document Format: párrafos, viñetas ("- "), listas numeradas ("1. "),
+    títulos ("## ") y bloques de código (```)."""
+    content: list[dict] = []
+    items: list[dict] = []
+    kind = ""  # "bulletList" | "orderedList"
+    code: list[str] | None = None
+
+    def flush_list():
+        nonlocal kind
+        if items:
+            content.append({"type": kind, "content": list(items)})
+            items.clear()
+        kind = ""
+
+    def add_item(k: str, txt: str):
+        nonlocal kind
+        if kind != k:
+            flush_list()
+            kind = k
+        items.append({"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": txt}]}]})
 
     for block in (text or "").split("\n"):
         line = block.rstrip()
-        if not line.strip():
-            flush_bullets()
+        if code is not None:
+            if line.strip() == "```":
+                content.append({"type": "codeBlock", "content": [{"type": "text", "text": "\n".join(code)}]}
+                               if any(code) else {"type": "codeBlock"})
+                code = None
+            else:
+                code.append(block)
             continue
         stripped = line.lstrip()
-        if stripped[:2] in ("- ", "* ", "• "):
-            bullets.append({"type": "listItem", "content": [
-                {"type": "paragraph", "content": [{"type": "text", "text": stripped[2:]}]}]})
+        if stripped.startswith("```"):
+            flush_list()
+            code = []
+        elif not stripped:
+            flush_list()
+        elif stripped[:2] in ("- ", "* ", "• "):
+            add_item("bulletList", stripped[2:])
+        elif (m := re.match(r"\d+[.)] (.+)", stripped)):
+            add_item("orderedList", m.group(1))
+        elif stripped.startswith("## "):
+            flush_list()
+            content.append({"type": "heading", "attrs": {"level": 3}, "content": [{"type": "text", "text": stripped[3:]}]})
         else:
-            flush_bullets()
+            flush_list()
             content.append({"type": "paragraph", "content": [{"type": "text", "text": line}]})
-    flush_bullets()
+    if code is not None:  # bloque sin cerrar
+        content.append({"type": "codeBlock", "content": [{"type": "text", "text": "\n".join(code)}]} if any(code) else {"type": "codeBlock"})
+    flush_list()
     return {"type": "doc", "version": 1, "content": content}

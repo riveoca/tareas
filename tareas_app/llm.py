@@ -7,14 +7,15 @@ import shutil
 import subprocess
 import tempfile
 from datetime import date
+from typing import TypeVar
 
 import anthropic
 import httpx
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from . import dedup
 from .config import settings
-from .models import AIResult, Defaults, Epic, Plan, Task, default_due_date, default_start_date
+from .models import AIBug, AIResult, Defaults, Epic, Plan, Task, default_due_date, default_start_date
 
 SYSTEM_PROMPT = """Eres un asistente de gestión de proyectos ágil (Scrum en Jira). Recibes lo que alguien hizo \
 o tiene que hacer (un texto escrito a mano o un archivo de memoria / registro de cambios) y lo registras en Jira.
@@ -101,6 +102,9 @@ class LLMError(Exception):
     pass
 
 
+T = TypeVar("T", bound=BaseModel)
+
+
 def _context_text(plan: Plan, meta: dict | None, content: str | None, defaults: Defaults | None = None) -> str:
     meta = meta or {}
     person = (defaults.assignee_name if defaults else None) or meta.get("me") or "(desconocida)"
@@ -150,18 +154,15 @@ Miembros del equipo: {', '.join(team) or '(desconocidos: usa null)'}
     return body
 
 
-# ---------------- Claude ----------------
+# ---------------- Llamada genérica con salida estructurada ----------------
 
-def _call_claude(plan: Plan, meta: dict | None, content: str, filename: str | None, defaults: Defaults) -> AIResult:
+def _ask_claude(system: str, text: str, schema: type[T], document: tuple[str, str] | None) -> T:
     client = anthropic.Anthropic()
-    if filename:
-        blocks: list[dict] = [
-            {"type": "document", "title": filename,
-             "source": {"type": "text", "media_type": "text/plain", "data": content}},
-            {"type": "text", "text": _context_text(plan, meta, None, defaults)},
-        ]
-    else:
-        blocks = [{"type": "text", "text": _context_text(plan, meta, content, defaults)}]
+    blocks: list[dict] = []
+    if document:
+        blocks.append({"type": "document", "title": document[0],
+                       "source": {"type": "text", "media_type": "text/plain", "data": document[1]}})
+    blocks.append({"type": "text", "text": text})
 
     kwargs: dict = {}
     if settings.claude_fallbacks:
@@ -171,11 +172,11 @@ def _call_claude(plan: Plan, meta: dict | None, content: str, filename: str | No
         with client.beta.messages.stream(
             model=settings.claude_model,
             max_tokens=64000,
-            system=SYSTEM_PROMPT,
+            system=system,
             messages=[{"role": "user", "content": blocks}],
             thinking={"type": "adaptive"},
             output_config={"effort": settings.claude_effort},
-            output_format=AIResult,
+            output_format=schema,
             **kwargs,
         ) as stream:
             message = stream.get_final_message()
@@ -195,26 +196,23 @@ def _call_claude(plan: Plan, meta: dict | None, content: str, filename: str | No
     if message.stop_reason == "max_tokens":
         raise LLMError("La respuesta de Claude se cortó por longitud; divide el texto")
     if message.parsed_output is None:
-        raise LLMError("Claude no devolvió un desglose válido")
+        raise LLMError("Claude no devolvió una respuesta válida")
     return message.parsed_output
 
-
-# ---------------- Claude Code (cuenta de Claude, sin API key) ----------------
 
 def claude_code_available() -> bool:
     return shutil.which(settings.claude_code_bin) is not None
 
 
-def _call_claude_code(plan: Plan, meta: dict | None, content: str, filename: str | None, defaults: Defaults) -> AIResult:
+def _ask_claude_code(system: str, text: str, schema: type[T]) -> T:
     """Usa el CLI `claude` en modo no interactivo con la sesión de tu cuenta (Pro/Team/Enterprise)."""
     if not claude_code_available():
         raise LLMError("No se encontró Claude Code (comando 'claude'). Instálalo e inicia sesión con tu cuenta.")
-    text = f'Archivo "{filename}":\n{content}' if filename else content
     cmd = [
         settings.claude_code_bin, "-p",
         "--output-format", "json",
-        "--json-schema", json.dumps(AIResult.model_json_schema()),
-        "--system-prompt", SYSTEM_PROMPT,
+        "--json-schema", json.dumps(schema.model_json_schema()),
+        "--system-prompt", system,
         "--tools", "",
         "--no-session-persistence",
     ]
@@ -222,7 +220,7 @@ def _call_claude_code(plan: Plan, meta: dict | None, content: str, filename: str
         cmd += ["--model", settings.claude_code_model]
     try:
         # cwd temporal: que no cargue CLAUDE.md ni configuración de ningún proyecto
-        proc = subprocess.run(cmd, input=_context_text(plan, meta, text, defaults), capture_output=True, text=True,
+        proc = subprocess.run(cmd, input=text, capture_output=True, text=True,
                               timeout=600, cwd=tempfile.gettempdir())
     except subprocess.TimeoutExpired:
         raise LLMError("Claude Code tardó demasiado (más de 10 min)")
@@ -234,25 +232,23 @@ def _call_claude_code(plan: Plan, meta: dict | None, content: str, filename: str
             raise LLMError("Claude Code no tiene sesión iniciada: ejecuta 'claude' en una terminal y haz /login")
         raise LLMError(f"Claude Code falló: {err or 'sin salida'}")
     if out.get("is_error"):
+        if any(w in str(out.get("result", "")).lower() for w in ("authenticat", "oauth", "login")):
+            raise LLMError("La sesión de Claude Code caducó: ejecuta 'claude' en una terminal, haz /login y vuelve a intentarlo")
         raise LLMError(f"Claude Code devolvió un error: {str(out.get('result'))[:400]}")
     data = out.get("structured_output")
     try:
-        return AIResult.model_validate(data) if data is not None else AIResult.model_validate_json(out.get("result", ""))
+        return schema.model_validate(data) if data is not None else schema.model_validate_json(out.get("result", ""))
     except ValidationError as e:
-        raise LLMError(f"Claude Code no devolvió un desglose válido: {e.errors()[:3]}")
+        raise LLMError(f"Claude Code no devolvió una respuesta válida: {e.errors()[:3]}")
 
 
-# ---------------- Ollama (IA local) ----------------
-
-def _call_ollama(plan: Plan, meta: dict | None, content: str, filename: str | None, defaults: Defaults) -> AIResult:
-    text = f'Archivo "{filename}":\n{content}' if filename else content
+def _ask_ollama(system: str, text: str, schema: type[T]) -> T:
     payload = {
         "model": settings.ollama_model,
         "stream": False,
-        "format": AIResult.model_json_schema(),
+        "format": schema.model_json_schema(),
         "options": {"temperature": 0.2, "num_ctx": 16384},
-        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
-                     {"role": "user", "content": _context_text(plan, meta, text, defaults)}],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
     }
     try:
         r = httpx.post(f"{settings.ollama_url}/api/chat", json=payload, timeout=600)
@@ -261,9 +257,21 @@ def _call_ollama(plan: Plan, meta: dict | None, content: str, filename: str | No
         raise LLMError(f"No se pudo usar Ollama en {settings.ollama_url}: {e}")
     raw = r.json().get("message", {}).get("content", "")
     try:
-        return AIResult.model_validate_json(raw)
+        return schema.model_validate_json(raw)
     except ValidationError as e:
         raise LLMError(f"La IA local devolvió un JSON no válido: {e.errors()[:3]}")
+
+
+def _ask(provider: str, system: str, text: str, schema: type[T], document: tuple[str, str] | None = None) -> T:
+    """Pide a la IA elegida una respuesta con el esquema `schema`. `document` = (nombre, contenido) de un archivo:
+    a Claude por API va como documento aparte; a los demás, delante del texto."""
+    if provider == "claude":
+        return _ask_claude(system, text, schema, document)
+    if document:
+        text = f'Archivo "{document[0]}":\n{document[1]}\n\n{text}'
+    if provider == "claude_code":
+        return _ask_claude_code(system, text, schema)
+    return _ask_ollama(system, text, schema)
 
 
 # ---------------- Entrada común ----------------
@@ -272,8 +280,11 @@ def breakdown(plan: Plan, defaults: Defaults, meta: dict | None, content: str,
               provider: str, filename: str | None = None) -> tuple[str, Plan, int, list[dict], list[dict]]:
     """Desglosa `content` y añade las tareas nuevas al plan.
     Devuelve (resumen, plan, nº tareas nuevas, repetidas omitidas, subtareas existentes que ya se hicieron)."""
-    call = {"claude_code": _call_claude_code, "claude": _call_claude}.get(provider, _call_ollama)
-    result = call(plan, meta, content, filename, defaults)
+    if filename and provider == "claude":  # por API el archivo va como documento aparte
+        result = _ask(provider, SYSTEM_PROMPT, _context_text(plan, meta, None, defaults), AIResult, (filename, content))
+    else:
+        text = f'Archivo "{filename}":\n{content}' if filename else content
+        result = _ask(provider, SYSTEM_PROMPT, _context_text(plan, meta, text, defaults), AIResult)
     added, dupes = _add_to_plan(result, plan, defaults, meta)
     return result.reply, plan, added, dupes, _to_close(result, meta)
 
@@ -388,3 +399,82 @@ def _add_to_plan(result: AIResult, plan: Plan, defaults: Defaults, meta: dict | 
             ))
             added += 1
     return added, dupes
+
+
+# ---------------- Reporte de errores ----------------
+
+BUG_PROMPT = """Eres un analista de QA. Recibes, escrito por alguien del equipo (a veces con prisa, con capturas de \
+mensajes, trazas o registros pegados), un error encontrado en una aplicación. Redactas el reporte que se creará en \
+Jira como incidencia de tipo Error, con el formato que usa el equipo.
+
+Reglas:
+- Todo en español, claro para cualquiera del equipo. No traduzcas identificadores técnicos (rutas, funciones, URLs).
+- No inventes: ni pasos, ni usuarios, ni datos que el texto no dé. Si falta algo importante (cómo reproducirlo, en \
+qué pantalla, con qué usuario), dilo en "reply" y deja el campo vacío o con lo que se sepa.
+- titulo: DICIENTE, que cualquiera del equipo entienda qué falla y dónde sin abrirlo: qué falla + en qué pantalla o \
+acción, 5 a 14 palabras (p.ej. "Error 500 al editar un artículo del inventario"). Sin el nombre del proyecto ni el \
+tipo: la app arma "PROYECTO - título - Error|Bug|Mejora".
+- epica: la épica del PROYECTO o aplicación donde ocurre el fallo, elegida de <epicas> (p.ej. un fallo de la \
+intranet va en la épica de la intranet; uno del rastreo o el seguimiento de envíos, en la de seguimiento). \
+También pon en "proyecto" el nombre corto de la aplicación en MAYÚSCULAS (PORTAL, CRM, FACTURACION…): con épica o sin \
+ella, porque si no hay épica es el primer tramo del título. Nunca una épica de pruebas, QA o automatización aunque el fallo lo haya encontrado una prueba. Si hay varias épicas \
+del mismo proyecto, la que ya tiene más "errores_registrados". null si el texto no permite saber el proyecto.
+- modulo / submodulo: módulo y pantalla o acción (p.ej. "Horas extras" / "Registrar").
+- descripcion: qué hace el usuario y qué responde el sistema.
+- pasos: los pasos para reproducirlo, uno por elemento.
+- mensaje: el mensaje de error, código HTTP o traza tal cual aparecen en el texto (recorta trazas muy largas a las \
+líneas que importan).
+- prioridad: una de <prioridades> según el impacto (bloquea el trabajo / afecta datos = alta; molesto pero se puede \
+seguir = media; cosmético = baja).
+- tipo: lo decides TÚ con los hechos, no con la palabra que use quien reporta. La gente escribe "BUG", "error" o \
+"falla" sin distinguir; anota esa palabra en "tipo_en_reporte" y no la uses para decidir. Razona en "motivo_tipo" \
+antes de elegir: (1) qué intentaba hacer el usuario, (2) si lo logró, (3) qué salió mal. Así clasifica el equipo:
+  · Error: la acción NO se puede completar: error 500, excepción o pantalla de error, no guarda, no carga, no exporta, \
+no abre, un botón u opción que no hace nada, un archivo que se genera vacío o roto.
+  · Bug: la acción SÍ se completa (o el sistema bloquea bien lo que debe bloquear) pero se comporta mal: datos \
+inconsistentes o duplicados, mensajes técnicos, sin formato o en inglés, información interna expuesta (SQL, \
+tablas, rutas), permisos indebidos (deja ver o tocar lo ajeno), fallos visuales, lentitud, esperas o alertas \
+incorrectas.
+  · Mejora: no es un fallo, sino una recomendación o algo que falta construir.
+  Casos dudosos resueltos:
+  · "BUG: el botón Agregar documento no hace nada" → Error (la acción no se completa, aunque diga BUG).
+  · "Al exportar, el archivo sale vacío" → Error (la exportación no entrega lo que debe).
+  · "Al poner fecha fin menor a la inicial sale la alerta en inglés" → Bug (la validación funciona; falla el mensaje).
+  · "Al importar, las filas malas muestran el error SQL completo" → Bug (las buenas se importan y las malas se \
+rechazan, que es lo correcto; lo malo es exponer el error).
+  · "No deja guardar: pide un campo emp_id que no está en el formulario" → Error (no se puede guardar), aunque el \
+mensaje además salga en inglés.
+  · "Error 500 al abrir la edición" → Error.  "Deja ver documentos de otros colaboradores" → Bug.
+  Si dudas, mira cómo clasificó el equipo errores parecidos en <errores_existentes> (campo "tipo").
+- mismo_error: si el fallo ya está en <errores_existentes> (mismo proyecto, misma pantalla o acción y misma causa o \
+síntoma, aunque esté redactado distinto), su clave; si hay varios, el más reciente. Un fallo parecido en otra \
+pantalla o con otra causa NO es el mismo. Pon la clave esté abierto o cerrado: la app decide (abierto = duplicado, \
+no se crea; cerrado = reincidencia, se crea enlazado). Si no hay ninguno, null."""
+
+
+def draft_bug(text: str, meta: dict | None, provider: str, images: int = 0, bug_counts: dict | None = None,
+              hidden: set[str] = frozenset(), existing: list[dict] | None = None) -> AIBug:
+    meta, bug_counts = meta or {}, bug_counts or {}
+    epics = [{"clave": e["key"], "proyecto": e["summary"], "errores_registrados": bug_counts.get(e["key"], 0)}
+             for e in meta.get("epics", []) if e["key"] not in hidden]
+    body = f"""Fecha de hoy: {date.today().isoformat()}
+
+<epicas>
+{json.dumps(epics, ensure_ascii=False) if epics else '(ninguna)'}
+</epicas>
+
+<prioridades>{', '.join(meta.get("priorities") or []) or '(sin datos: usa null)'}</prioridades>
+
+<errores_existentes>
+{chr(10).join(json.dumps({"clave": b["key"], "titulo": b["summary"], "tipo": b.get("kind"), "epica": b["epic"],
+                          "estado": b["status"]},
+                         ensure_ascii=False) for b in existing or []) or '(ninguno)'}
+</errores_existentes>
+
+<reporte>
+{text}
+</reporte>
+"""
+    if images:
+        body += f"\nQuien lo reporta adjuntó {images} captura(s) de pantalla como evidencia (no las ves).\n"
+    return _ask(provider, BUG_PROMPT, body, AIBug)

@@ -262,6 +262,42 @@ desglosa su trabajo en **subtareas** (1 punto cada una) de esas Historias.
 - `edit_item` reintenta sin paréntesis una descripción que el WAF de Jira (CloudFront) bloquee (`sleep(1)`,
   `alert()`…).
 
+### 5.9 Reporte de errores
+
+Vista `#errores`. `POST /api/bugs` guarda las capturas en `adjuntos/` y pide a la IA (`llm.draft_bug`, prompt
+`BUG_PROMPT`, salida `AIBug`) un borrador `BugReport` que se guarda en la tabla `bug_reports` de `tareas.db`. Si la
+IA falla, el borrador queda con el texto original y un aviso. El usuario lo edita en la página y
+`POST /api/bugs/{id}/jira` llama a `JiraClient.create_bug`:
+- Tipo (`BugReport.kind`, la IA lo da en `AIBug.tipo`): El proyecto tiene dos tipos llamados «Error». Por el uso del
+  equipo (decisión del usuario, 2026-11-20): **Error = 10045** (la acción no se completa: 500, excepción, no guarda,
+  no exporta) y **Bug = 10114** (se completa pero se comporta mal: inconsistencias, mensajes técnicos, permisos,
+  visual, lentitud). **Mejora** = tipo Historia (decisión del usuario; sin tarea en el Planner). Configurable con `JIRA_ERROR_TYPE_ID`, `JIRA_BUG_TYPE_ID` y
+  `JIRA_IMPROVEMENT_TYPE`. La IA razona el tipo en `motivo_tipo` (`BugReport.kind_reason`) antes de elegirlo y anota
+  aparte la etiqueta del reporte (`tipo_en_reporte` → `reported_kind`) sin usarla para decidir. El prompt trae casos
+  dudosos resueltos, y `existing_bugs()` le pasa el tipo de cada error ya creado como precedente. Título (`server.bug_summary`): `PROYECTO - título diciente - Error|Bug|Mejora`.
+- Siempre en el **backlog**: `create_bug` no mete la incidencia en ningún sprint.
+- Sin épica (decisión del usuario, 2026-11-20): se permite crear errores sueltos; `bug_summary` usa entonces
+  `project_name` (aplicación en mayúsculas que da la IA en `AIBug.proyecto`) como primer tramo del título. Sin épica
+  ni `project_name`, 400. Caso real: una auditoría de una aplicación cuya épica ya está Finalizada.
+- Padre: la épica del proyecto afectado (p. ej. una aplicación web → su épica, otra aplicación → la suya), nunca una de QA.
+  La IA recibe cuántos errores tiene ya cada épica (`bugs_by_epic`). `BUG_EPIC_REDIRECT` (vacío por defecto; p. ej.
+  `PROY-100:PROY-200`) oculta las épicas viejas y cambia su clave por la actual. Título: `format_title(épica, título)`. Puntos: 1 por defecto (editable).
+- Fechas: las de Configuración (vacías = hoy / fin de mes). Sprint: ninguno. Responsable: el del borrador.
+- Interfaz: filas compactas (`bgRow`); al abrir una se muestra el detalle (`bgDraftBody` / `bgDoneBody`) y al
+  cerrarla se guarda (`bgCollapse`). Solo hay una abierta a la vez.
+- Descripción (`bug_description`): Módulo/Submódulo y secciones Descripción, Pasos para reproducir, Resultado
+  esperado, Recomendación, Mensaje (bloque de código) y Evidencia. `to_adf` entiende `## ` (título), `1. ` (lista
+  numerada) y bloques ```.
+- Repetidos (regla del usuario, solo para errores): la IA recibe `existing_bugs()` y devuelve `mismo_error`
+  (`BugReport.related_*`). Al crear se relee el estado (`bug_state`): abierto → 409 sin crear; cerrado → se crea
+  como reincidencia, enlazado con `link(..., "Relates")`. Sin vínculo, `find_duplicate` contra los errores abiertos
+  (sin el prefijo del proyecto) bloquea un título casi igual.
+- Capturas: `POST /issue/{key}/attachments` con `X-Atlassian-Token: no-check`; si una falla, se avisa y el error
+  queda creado igual.
+
+El formato se tomó del proyecto otro proyecto propio de QA (reportes de qa-auto → Bug en Jira) y de los Errores que
+ya crea el equipo en Jira.
+
 ### 5.7 Interfaz (`static/index.html`)
 
 Un solo archivo (~1000 líneas). Partes principales del JS:
@@ -309,13 +345,7 @@ Para ajustar el comportamiento del desglose, el único sitio es `SYSTEM_PROMPT` 
 
 ## 7. Historial de cambios relevante
 
-| Fecha | Cambio |
-|---|---|
-| 2026-09-28 | Primera versión: desglose con IA (Claude Code / API de Claude / Ollama), tabla editable y subida a Jira. |
-| 2026-09-29 | Se dejan de enviar etiquetas a Jira. Se reescribe el prompt para evitar sobre-división y repeticiones. Fechas solo desde Configuración. Se añaden `.claude/` y el grafo `graphify-out/`. |
-| 2026-09-30 | Vista «📈 Avance del sprint» (informe de trabajo completado del equipo y personal, tareas por día, sin fines de semana). README reescrito como documentación neutra. |
-| 2026-10-05/06 | Herramienta `planner/` para Microsoft Planner (aún sin commit). |
-| 2026-10-29 | Vista «🗂 Mis tareas» con alertas y edición directa en Jira; `planner.py aplicar --reemplazar-fechas`; inicio automático (`inicio.sh`). |
+Está en [`CAMBIOS.md`](CAMBIOS.md) («Gestor de tareas», cambios agrupados por día, el más reciente arriba).
 
 ## 8. Pendientes y puntos débiles conocidos
 
