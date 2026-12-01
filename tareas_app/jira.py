@@ -421,7 +421,11 @@ class JiraClient:
     def _item(self, i: dict, start_field: str | None, me_id: str) -> dict:
         f = i["fields"]
         # Sprint de la incidencia: el activo, si no el próximo; si solo estuvo en sprints cerrados, es backlog
-        spr = [s for s in (f.get(self.sprint_field()) or []) if s.get("state") in ("active", "future")]
+        all_spr = f.get(self.sprint_field()) or []
+        spr = [s for s in all_spr if s.get("state") in ("active", "future")]
+        # Último sprint cerrado en que estuvo (para avisar de lo que quedó abierto al cerrarlo)
+        closed = sorted((s for s in all_spr if s.get("state") == "closed"), key=lambda s: s.get("completeDate") or s.get("endDate") or "")
+        closed_sprint = {"name": closed[-1]["name"], "end": (closed[-1].get("completeDate") or closed[-1].get("endDate") or "")[:10]} if closed else None
         spr.sort(key=lambda s: (s["state"] != "active", s.get("startDate") or "9"))
         sprint = {"id": spr[0]["id"], "name": spr[0]["name"], "state": spr[0]["state"],
                   "start": (spr[0].get("startDate") or "")[:10], "end": (spr[0].get("endDate") or "")[:10]} if spr else None
@@ -436,7 +440,7 @@ class JiraClient:
             "creator_id": who(f.get("creator")), "creator": (f.get("creator") or {}).get("displayName"),
             "start_date": f.get(start_field) if start_field else None, "due_date": f.get("duedate"),
             "description": adf_to_text(f.get("description")), "parent": (f.get("parent") or {}).get("key"),
-            "updated": f.get("updated"), "mine": who(f.get("creator")) == me_id, "sprint": sprint,
+            "updated": f.get("updated"), "mine": who(f.get("creator")) == me_id, "sprint": sprint, "closed_sprint": closed_sprint,
             "points": f.get(self.story_points_field()) if self.story_points_field() else None,
         }
 

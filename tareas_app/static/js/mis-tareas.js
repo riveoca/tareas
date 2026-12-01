@@ -11,6 +11,7 @@ const mw = { data: null, byKey: {}, account: null, loading: false, ticket: 0, wa
              attnAll: false, log: [], alertOpen: null, lanes: {} };
 let mwSoonDays = 3; try { mwSoonDays = Number(localStorage.getItem('mwSoon')) || 3; } catch {}
 const MINE_VIEWS = ['bandeja', 'tablero', 'tabla'];
+const STALE_DAYS = 5;  // «En curso» sin ningún cambio en Jira durante estos días hábiles = alerta
 const CATS = [['new', 'Por hacer'], ['indeterminate', 'En curso'], ['done', 'Finalizada']];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const EPIC_COLORS = ['#5B5BD6', '#D6409F', '#12A594', '#E5484D', '#F76B15', '#0090FF', '#8E4EC6', '#3E9B4F'];
@@ -39,6 +40,11 @@ function cleanTitle(s) {
 function addWorkdays(fromIso, n) {
   let d = parseDay(fromIso);
   while (n > 0) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); if (isWorkday(d)) n--; }
+  return iso(d);
+}
+function prevWorkday(isoDay) {
+  const d = new Date(isoDay + 'T00:00');
+  do d.setDate(d.getDate() - 1); while (!isWorkday(d));
   return iso(d);
 }
 function workdaysBetween(a, b) {
@@ -125,6 +131,15 @@ function mwAlerts() {
       note: () => 'todas sus subtareas están finalizadas' },
     { id: 'nobreak', icon: dot('var(--faint)'), label: 'Sin desglosar', items: mine.filter(i => isHist(i) && !i.progress.total && isStory(i)),
       note: () => 'no tiene subtareas' },
+    { id: 'carry', icon: ic('repeat'), label: 'Quedaron abiertas al cerrar un sprint', cls: 'soon',
+      items: mine.filter(i => i.closed_sprint),
+      note: (i) => `venía del ${i.closed_sprint.name}${i.closed_sprint.end ? ` (cerró el ${fmtDate(i.closed_sprint.end)})` : ''} · ${inSprintItem(i) ? `ahora en el ${(i.subtask ? mw.byKey[i.parent]?.sprint : i.sprint)?.name || 'sprint'}` : 'quedó en el backlog'}` },
+    { id: 'stale', icon: dot('var(--prog)'), label: `En curso sin movimiento (${STALE_DAYS}+ días hábiles)`, cls: 'soon',
+      items: mine.filter(i => i.category === 'indeterminate' && i.updated && workdaysBetween(i.updated.slice(0, 10), t) >= STALE_DAYS),
+      note: (i) => `último cambio en Jira el ${fmtDate(i.updated.slice(0, 10))} · hace ${workdaysBetween(i.updated.slice(0, 10), t)} días hábiles` },
+    { id: 'holiday', icon: ic('cal'), label: 'Cierre en día no hábil',
+      items: mine.filter(i => i.due_date && !isWorkday(new Date(i.due_date + 'T00:00'))),
+      note: (i) => `cierra el ${fmtDate(i.due_date)}, que es ${FESTIVOS.has(i.due_date) ? 'festivo' : ['domingo', '', '', '', '', '', 'sábado'][new Date(i.due_date + 'T00:00').getDay()]} · el día hábil anterior es el ${fmtDate(prevWorkday(i.due_date))}` },
     { id: 'dates', icon: ic('warn'), label: 'Fechas incoherentes',
       items: mine.filter(i => !i.due_date || (i.start_date && i.start_date > i.due_date) || (parentDue(i) && i.due_date > parentDue(i))),
       note: (i) => !i.due_date ? 'sin fecha de cierre' : i.start_date && i.start_date > i.due_date ? 'empieza después de su cierre'
@@ -329,14 +344,17 @@ function renderP3() {
   for (const it of all) { const id = blSecOf(it); if (id !== 'backlog' && !secs.some(x => x.id === id)) secs.push({ id, sp: { id: it.sprint.id, name: it.sprint.name, state: it.sprint.state, startDate: it.sprint.start, endDate: it.sprint.end } }); }
   secs.push({ id: 'backlog' });
   const order = (a, b) => (isOpen(b) - isOpen(a)) || byDue(a, b);
-  $('p3-table').innerHTML = secs.map(sec => {
+  mw.bl.pick = new Set([...(mw.bl.pick || [])].filter(k => mw.byKey[k]));
+  $('p3-table').innerHTML = blBulkBar() + secs.map(sec => {
     const inSec = all.filter(it => blSecOf(it) === sec.id), rows = inSec.filter(hit).sort(order), shut = f.shut[sec.id];
     const pts = (c) => inSec.filter(i => i.category === c).reduce((n, i) => n + (i.points || 0), 0);
     const title = sec.sp ? esc(sec.sp.name) : 'Backlog';
     const dates = sec.sp?.startDate ? `${shortDate(sec.sp.startDate.slice(0, 10))} – ${shortDate((sec.sp.endDate || '').slice(0, 10))}` : '';
     const count = `${rows.length === inSec.length ? `${inSec.length}` : `${rows.length} de ${inSec.length}`} ${inSec.length === 1 ? 'elemento' : 'elementos'}${rows.length !== inSec.length ? ' visibles' : ''}`;
     return `<section class="bl-sec" data-sec="${sec.id}" ondragover="blDragOver(event)" ondragleave="if (!this.contains(event.relatedTarget)) this.classList.remove('over')" ondrop="blDrop(event, '${sec.id}')">
-      <div class="bl-h"><button class="tg" onclick="mw.bl.shut['${sec.id}'] = ${!shut}; renderP3()" aria-expanded="${!shut}">${shut ? '▸' : '▾'}</button>
+      <div class="bl-h">${(() => { const ks = rows.filter(canEdit).map(r => r.key), on = ks.length && ks.every(k => mw.bl.pick?.has(k));
+          return ks.length ? `<input type="checkbox" class="ck-all" ${on ? 'checked' : ''} title="Seleccionar las ${ks.length} visibles de esta caja"
+            onchange="blPick(${esc(JSON.stringify(ks))}, this.checked)">` : ''; })()}<button class="tg" onclick="mw.bl.shut['${sec.id}'] = ${!shut}; renderP3()" aria-expanded="${!shut}">${shut ? '▸' : '▾'}</button>
         <h3>${title}</h3><span class="sub">${dates ? dates + ' · ' : ''}${count}${sec.sp?.state === 'future' ? ' · futuro' : ''}</span>
         <span class="pts" title="Puntos por estado: por hacer, en curso y finalizados">${CATS.map(([c, l]) => `<span class="s-${c}" style="background:var(--${c === 'new' ? 'todo' : c === 'indeterminate' ? 'prog' : 'done'}-bg);color:var(--${c === 'new' ? 'todo' : c === 'indeterminate' ? 'prog' : 'done'})" title="${l}">${blPts(pts(c)) || 0}</span>`).join('')}</span></div>
       ${sec.sp?.goal ? `<div class="bl-goal">${esc(sec.sp.goal)}</div>` : ''}
@@ -353,9 +371,12 @@ function blRow(it, sec, isSub = false, last = false) {
   const ex = kids.length ? `<button class="ex" onclick="event.stopPropagation(); (mw.bl.open ||= {})['${it.key}'] = ${!open}; renderP3()"
       aria-expanded="${open}" title="${open ? 'Ocultar' : 'Mostrar'} ${kids.length} subtarea${kids.length > 1 ? 's' : ''}">${open ? '▾' : '▸'}</button>` : '<span></span>';
   const drag = !isSub && ed ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${it.key}'); this.classList.add('dragging')" ondragend="this.classList.remove('dragging')"` : '';
-  return `<div class="bl-row ${isSub ? `sub ${last ? 'last' : ''}` : ''} ${isOpen(it) ? '' : 'd'} ${mw.selected === it.key ? 'sel' : ''}" id="row-${it.key}" tabindex="0" ${drag}
+  const picked = mw.bl.pick?.has(it.key);
+  const box = `<span class="ck" onclick="event.stopPropagation()">${ed ? `<input type="checkbox" ${picked ? 'checked' : ''}
+      onchange="blPick(['${it.key}'], this.checked)" aria-label="Seleccionar ${it.key}">` : ''}</span>`;
+  return `<div class="bl-row ${isSub ? `sub ${last ? 'last' : ''}` : ''} ${isOpen(it) ? '' : 'd'} ${mw.selected === it.key ? 'sel' : ''} ${picked ? 'picked' : ''}" id="row-${it.key}" tabindex="0" ${drag}
       onclick="mwOpen('${it.key}')" onkeydown="if (event.key === 'Enter' && event.target === this) mwOpen('${it.key}')">
-    ${isSub ? '<span></span>' : ex}<span class="ty ${tc}" title="${esc(it.type)}">${tl}</span>
+    ${box}${isSub ? '<span></span>' : ex}<span class="ty ${tc}" title="${esc(it.type)}">${tl}</span>
     <span class="k">${it.key}</span>
     <span class="s" title="${esc(it.summary)}">${esc(cleanTitle(it.summary))}${subs}${it.assignee_id === mw.account ? '' : `<small>de ${esc(it.assignee || 'nadie')}</small>`}</span>
     <span>${isSub ? '' : etag(it)}</span>
@@ -367,6 +388,56 @@ function blRow(it, sec, isSub = false, last = false) {
     <span class="mav" title="${esc(it.assignee || 'Sin asignar')}">${esc(initials(it.assignee))}</span>
     <button class="more" onclick="event.stopPropagation(); blMenu(event, '${it.key}')" title="Más acciones" aria-label="Más acciones de ${it.key}">⋯</button>
   </div>${open ? kids.map((k, i) => blRow(k, sec, true, i === kids.length - 1)).join('') : ''}`;
+}
+// Edición masiva: casillas en las filas (y en cada caja) + barra para cambiar estado, sprint o cierre de todas a la vez
+function blPick(keys, on) {
+  const p = (mw.bl.pick ||= new Set());
+  for (const k of keys) on ? p.add(k) : p.delete(k);
+  renderP3();
+}
+function blBulkBar() {
+  const n = mw.bl.pick?.size || 0;
+  if (!n) return '';
+  const sel = [...mw.bl.pick].map(k => mw.byKey[k]), movable = sel.filter(i => !i.subtask).length;
+  const dests = sprints().filter(s => ['active', 'future'].includes(s.state));
+  return `<div class="bl-bulk" role="toolbar" aria-label="Acciones sobre la selección">
+    <b>${n} seleccionada${n > 1 ? 's' : ''}</b>
+    <select onchange="blBulk('status', this.value)" aria-label="Cambiar estado"><option value="">Estado…</option>
+      ${CATS.map(([c, l]) => `<option value="${c}">${l}</option>`).join('')}</select>
+    <select onchange="blBulk('sprint', this.value)" ${movable ? '' : 'disabled title="Las subtareas siguen el sprint de su Historia"'} aria-label="Mover"><option value="">Mover a…</option>
+      ${dests.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}<option value="backlog">Backlog</option></select>
+    <label class="muted">Cierre <input type="date" onchange="blBulk('due_date', this.value)" aria-label="Fecha de cierre"></label>
+    <button class="ghost" onclick="mw.bl.pick.clear(); renderP3()">Quitar selección</button>
+  </div>`;
+}
+async function blBulk(field, value) {
+  if (!value) return;
+  let sel = [...mw.bl.pick].map(k => mw.byKey[k]).filter(Boolean);
+  if (field === 'sprint') sel = sel.filter(i => !i.subtask);  // las subtareas van con su Historia
+  const label = field === 'status' ? `pasar a «${CATS.find(c => c[0] === value)[1]}»`
+    : field === 'sprint' ? `mover ${value === 'backlog' ? 'al backlog' : `al ${sprints().find(s => String(s.id) === value)?.name}`}`
+    : `poner cierre el ${fmtDate(value)}`;
+  const hist = sel.filter(isStory).length;
+  const ok = await ask('Cambiar varias a la vez', `<p style="margin:0">Vas a <b>${label}</b> ${sel.length} incidencia${sel.length > 1 ? 's' : ''}:</p>
+    <ul style="margin:0;max-height:12rem;overflow:auto">${sel.map(i => `<li>${i.key} ${esc(cleanTitle(i.summary))}</li>`).join('')}</ul>
+    ${hist ? `<p class="warn" style="margin:0">${hist} son Historias espejo del Planner: la sincronización llevará el cambio allá.</p>` : ''}
+    ${field === 'status' && value === 'done' ? '<p class="muted" style="margin:0">Las subtareas de las Historias que cierres no se tocan.</p>' : ''}`,
+    [{ label: 'Cancelar', value: false }, { label: 'Aplicar', value: true, primary: true }]);
+  if (!ok) return renderP3();
+  let done = 0; const errs = [];
+  for (const it of sel) {
+    toast(`Aplicando… ${done + 1} de ${sel.length}`);
+    try {
+      const body = field === 'status' ? { category: value, updated: it.updated }
+        : { changes: { [field]: field === 'sprint' ? (value === 'backlog' ? null : Number(value)) : value }, updated: it.updated };
+      mwPut(await api(`/api/issues/${it.key}${field === 'status' ? '/status' : ''}`, { method: field === 'status' ? 'POST' : 'PATCH', body: JSON.stringify(body) }));
+      done++;
+    } catch (e) { errs.push(`${it.key}: ${e.status === 409 ? 'cambió en Jira (pulsa ↻)' : e.message}`); }
+  }
+  mwLog(`${done} de ${sel.length}: ${label}`);
+  if (errs.length) toast(`No se pudo con ${errs.length}: ${errs.join(' · ')}`, true);
+  else mw.bl.pick.clear();
+  mwRender();
 }
 // Arrastrar una fila a otra caja la pasa a ese sprint o al backlog (sus subtareas la siguen)
 function blDragOver(e) {

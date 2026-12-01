@@ -40,6 +40,9 @@ textos de la app en español.
   calculado en el navegador (días hábiles con la lista `FESTIVOS`). Detalle en `MEMORIA_PROYECTO.md` §5.8.
   `#tabla` imita las funciones del backlog de Jira (cajas por sprint activo/futuro + backlog, estado, cierre y puntos
   editables en la fila, menú ⋯ para mover entre sprints) pero con la estética de la app (decisión del usuario).
+  Edición masiva: `mw.bl.pick` (casillas) + `blBulkBar`/`blBulk` (estado, sprint, cierre; una petición por incidencia).
+  Alertas en `mwAlerts()`: además de vencidas/por vencer, `carry` (`closed_sprint` de `JiraClient._item`), `stale`
+  («En curso» sin cambios `STALE_DAYS` días hábiles) y `holiday` (cierre en festivo o fin de semana).
 - Vista Reporte de errores (`#errores`): la IA (`llm.draft_bug`, `BUG_PROMPT`, salida `AIBug`) redacta un borrador
   (`BugReport`, tabla `bug_reports` en `tareas.db`, capturas en `adjuntos/`) que se revisa y se crea en Jira con
   `JiraClient.create_bug`: tipo según `kind` (Error = 10045, Bug = 10114, Mejora = Historia; decisiones del usuario), padre =
@@ -77,6 +80,12 @@ textos de la app en español.
 ## Registro de cambios
 - Todo cambio a esta app se anota el mismo día en `CAMBIOS.md` («Gestor de tareas»): una sección `## AAAA-MM-DD`
   por día (la más reciente arriba) con una viñeta por cambio. Solo cambios de la app, no auditorías de otros proyectos.
+
+## Publicar en GitHub
+- `riveoca/tareas` es público y la copia local lleva datos de la empresa: nunca `git commit -a` ni push directo.
+  Usar `python3 publicar.py --prueba` y luego `python3 publicar.py -m "mensaje"`: limpia con `.publicar-reemplazos`
+  (local, en `.gitignore`), bloquea si queda algo prohibido, hace commit sin coautores y mueve main sin tocar archivos.
+  Si aparece un dato interno nuevo, agregar su regla (y su `!prohibido`) a `.publicar-reemplazos`.
 
 ## Cuidado
 - `.env` contiene el token de Jira: no mostrarlo ni copiarlo.
