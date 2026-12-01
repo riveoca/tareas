@@ -23,7 +23,7 @@ textos de la app en español.
 - `server.py` — API FastAPI; `store.py` — persistencia JSON en `tareas.db`; `config.py` — lee `.env`.
 - `static/` — interfaz: `index.html` (solo HTML), `app.css` y `js/` (`base.js` estado, utilidades, íconos `ic()` y avisos de
   credenciales; `tareas.js`; `sprint.js`; `mis-tareas.js`; `errores.js`, que llama a `init()` al final). Scripts clásicos que
-  comparten el ámbito global: el orden de los `<script>` importa. Iconos de línea con `ic(nombre)`, no emojis. Dos vistas: Tareas y "Avance del sprint" (`#sprint`), en SVG y sin
+  comparten el ámbito global: el orden de los `<script>` importa. Iconos de línea con `ic(nombre)`, no emojis. Nada de `alert`/`confirm`/`prompt` del navegador: `notice`, `confirmBox`, `promptBox` o `ask` (`base.js`). Dos vistas: Tareas y "Avance del sprint" (`#sprint`), en SVG y sin
   fines de semana: "Informe de trabajo completado" del equipo como Jira: alcance (rojo), cerrados (verde),
   directriz de 0 al alcance actual (`GET /api/sprint/{id}/burnup` → `JiraClient.sprint_burnup`, que reproduce la API
   interna `greenhopper/.../scopechangeburndownchart.json`; sus horas vienen en hora local como si fueran UTC).

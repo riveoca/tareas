@@ -3,6 +3,7 @@
 Cambios hechos a esta aplicación, agrupados por día (el más reciente arriba).
 
 ## 2026-12-01
+- Avisos y confirmaciones con diálogos propios de la app en vez de los del navegador (`alert`, `confirm`, `prompt`): título con ícono, color según el tipo (información, advertencia o borrado, este con botón rojo), Enter acepta y Escape cancela (`notice`, `confirmBox`, `promptBox` y `ask` en `base.js`).
 - Tabla (backlog): casillas para elegir varias filas (y una por caja para todas las visibles) y barra fija para cambiarles a la vez el estado, el sprint o el backlog (las subtareas siguen a su Historia) y la fecha de cierre; pide confirmación con la lista y avisa si hay Historias del Planner.
 - Alertas nuevas: «Quedaron abiertas al cerrar un sprint» (de qué sprint venían y si siguen en uno o quedaron en el backlog; Jira devuelve ahora `closed_sprint`), «En curso sin movimiento» (5 o más días hábiles sin cambios en Jira) y «Cierre en día no hábil» (festivo o fin de semana, con el día hábil anterior).
 - `publicar.py`: publica en el repositorio público sin datos internos (worktree desde origin/main, reemplazos de `.publicar-reemplazos`, que es local, bloqueo si queda una palabra prohibida o el Python no compila, commit sin coautores, push y `reset --mixed` local). `--prueba` muestra qué subiría.

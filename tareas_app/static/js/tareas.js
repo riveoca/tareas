@@ -7,11 +7,11 @@ function setMode(m) {
   }
   if (m === 'bulk') $('bulkEpic').innerHTML = epicOptions(null, { withNew: true });
 }
-function bulkCreate() {
+async function bulkCreate() {
   const lines = $('bulkInput').value.split('\n').map(l => l.trim()).filter(Boolean);
   if (!lines.length) return $('bulkInput').focus();
   let epic = $('bulkEpic').value === '__new' ? null : resolveEpic($('bulkEpic').value);
-  if (!epic) { const n = prompt('Nombre de la épica para estas tareas', 'General'); if (!n?.trim()) return; epic = createEpic(n); }
+  if (!epic) { const n = await promptBox('Nueva épica', 'Nombre de la épica para estas tareas', 'General', 'Crear'); if (!n) return; epic = createEpic(n); }
   const d = effDefaults(); let n = 0;
   for (const line of lines) {
     if (line.startsWith('#')) {
@@ -229,7 +229,7 @@ function tkOpen(id) {
       <label class="dr-label">Título<textarea rows="2" oninput="setField('${id}', 'summary', this.value)" onchange="renderTasks(); tkOpen('${id}')">${esc(t.summary)}</textarea></label>
       <dl class="fields">
         <dt>Historia</dt><dd><select onchange="setStory('${id}', this.value); tkOpen('${id}')">${storyOptions(t)}</select></dd>
-        <dt>Épica</dt><dd><select onchange="changeEpic('${id}', this.value); tkOpen('${id}')" ${t.parent_key ? 'disabled title="Es la de su Historia"' : ''}>${epicOptions(e.id, { withNew: true })}</select></dd>
+        <dt>Épica</dt><dd><select onchange="changeEpic('${id}', this.value).then(() => tkOpen('${id}'))" ${t.parent_key ? 'disabled title="Es la de su Historia"' : ''}>${epicOptions(e.id, { withNew: true })}</select></dd>
         <dt>Responsable</dt><dd><select onchange="setAssignee('${id}', this.value); renderTasks()">${userOptions(t.assignee_id, undefined, t.assignee_name)}</select></dd>
         ${t.parent_key ? '' : `<dt>Sprint</dt><dd><select onchange="setSprint('${id}', this.value); renderTasks()">${sprintOptions(t.sprint_id, undefined, t.sprint_name)}</select></dd>`}
         <dt>Inicio</dt><dd><input type="date" value="${t.start_date || ''}" onchange="setDate('${id}', 'start_date', this); renderTasks()"></dd>
@@ -349,9 +349,9 @@ function moveTask(id, epicId) {
   e.tasks.splice(e.tasks.indexOf(t), 1); target.tasks.push(t);
   t.summary = formatTitle(target.summary, t.summary, e.summary);
 }
-function changeEpic(id, value) {
+async function changeEpic(id, value) {
   if (value === '__new') {
-    const name = prompt('Nombre de la nueva épica'); if (!name?.trim()) return renderTasks();
+    const name = await promptBox('Nueva épica', 'Nombre de la nueva épica', '', 'Crear'); if (!name) return renderTasks();
     value = createEpic(name).id;
   }
   moveTask(id, value); queueSave(); renderAll();
@@ -363,9 +363,10 @@ function addTask() {
     start_date: d.start_date, due_date: d.due_date, priority: null, labels: [], jira_key: null };
   epic.tasks.unshift(t); queueSave(); renderAll(); tkOpen(t.id);
 }
-function deleteTasks(ids) {
+async function deleteTasks(ids) {
   const inJira = ids.filter(id => findTask(id)?.t.jira_key).length;
-  if (!confirm(`¿Eliminar ${ids.length} tarea(s) de la lista?${inJira ? `\n${inJira} ya están en Jira: allí NO se borran.` : ''}`)) return;
+  if (!await confirmBox('Eliminar de la lista', `<p style="margin:0">¿Eliminar <b>${ids.length}</b> tarea${ids.length > 1 ? 's' : ''} de la lista?</p>
+    ${inJira ? `<p class="muted" style="margin:0">${inJira} ya están en Jira: allí <b>no</b> se borran.</p>` : ''}`, 'Eliminar', 'danger')) return;
   for (const id of ids) { const x = findTask(id); if (x) x.e.tasks.splice(x.e.tasks.indexOf(x.t), 1); selected.delete(id); }
   queueSave(); renderAll();
 }
@@ -374,7 +375,7 @@ function selectAll(on) { visibleTasks().forEach(({ t }) => on ? selected.add(t.i
 function applyBulk() {
   const u = users().find(u => u.accountId === $('bUser').value), s = sprints().find(s => s.id === Number($('bSprint').value));
   const start = $('bStart').value, due = $('bDue').value, epicId = $('bEpic').value;
-  if (!u && !s && !start && !due && !epicId) return alert('Elige al menos un valor para aplicar.');
+  if (!u && !s && !start && !due && !epicId) return notice('Nada que aplicar', 'Elige al menos un valor: responsable, sprint, fechas o épica.', '');
   for (const id of selected) {
     const { t } = findTask(id);
     if (u) Object.assign(t, { assignee_id: u.accountId, assignee_name: u.displayName });
@@ -417,15 +418,17 @@ async function flushSave() {
 }
 
 async function pushToJira(onlyIds) {
-  if (!cfg?.jira) return alert('Jira no está conectado. Revisa el archivo .env y pulsa ↻.');
+  if (!cfg?.jira) return notice('Jira no está conectado', 'Revisa el archivo <code>.env</code> y pulsa ↻.');
   const tasks = allTasks().filter(x => !onlyIds || onlyIds.includes(x.t.id)).map(x => x.t);
-  if (!tasks.length) return alert('No hay tareas que subir.');
+  if (!tasks.length) return notice('Nada que subir', 'No hay tareas que subir.', '');
   const nNew = tasks.filter(t => !t.jira_key).length, nUpd = tasks.length - nNew;
   const noUser = tasks.filter(t => !t.assignee_id).length, empty = tasks.filter(t => !t.summary.trim()).length;
-  if (empty) return alert(`${empty} tarea(s) no tienen título.`);
+  if (empty) return notice('Faltan títulos', `${empty} tarea${empty > 1 ? 's no tienen' : ' no tiene'} título.`);
   const nSub = tasks.filter(t => !t.jira_key && t.parent_key).length, nLoose = nNew - nSub, nDone = tasks.filter(t => !t.jira_key && t.done).length;
-  if (!confirm(`Proyecto ${cfg.jira.project}:\n• ${nSub} subtareas nuevas en sus Historias${nLoose ? `\n• ${nLoose} tareas sueltas nuevas (sin Historia)` : ''}`
-    + `${nDone ? `\n• ${nDone} se marcarán como Finalizadas` : ''}\n• ${nUpd} ya existentes se actualizarán${noUser ? `\n• ${noUser} sin responsable` : ''}\n\n¿Subir a Jira?`)) return;
+  const li = (n, t, cls = '') => n ? `<li class="${cls}"><b>${n}</b> ${t}</li>` : '';
+  if (!await confirmBox('Subir a Jira', `<p style="margin:0">Proyecto <b>${esc(cfg.jira.project)}</b>:</p><ul style="margin:0">
+      ${li(nSub, 'subtareas nuevas en sus Historias')}${li(nLoose, 'tareas sueltas nuevas (sin Historia)')}
+      ${li(nDone, 'se marcarán como Finalizadas')}${li(nUpd, 'ya existentes se actualizarán')}${li(noUser, 'sin responsable', 'warn')}</ul>`, 'Subir')) return;
   await flushSave();
   $('pushBtn').disabled = true; $('pushBtn').innerHTML = '<span class="spinner"></span> Subiendo…';
   try {
@@ -433,6 +436,6 @@ async function pushToJira(onlyIds) {
     ws = r.workspace; lastResults = r.results; selected.clear(); renderAll();
     // Las Historias ya tienen subtareas nuevas: se recargan para que la IA no las repita en el próximo desglose
     api('/api/config?refresh=true').then(c => { cfg = c; renderJiraStatus(); }).catch(() => {});
-  } catch (e) { alert('Error de Jira: ' + e.message); }
+  } catch (e) { notice('Error de Jira', esc(e.message), 'danger'); }
   finally { $('pushBtn').disabled = false; renderTotals(); }
 }

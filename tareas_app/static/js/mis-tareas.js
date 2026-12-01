@@ -422,7 +422,7 @@ async function blBulk(field, value) {
     <ul style="margin:0;max-height:12rem;overflow:auto">${sel.map(i => `<li>${i.key} ${esc(cleanTitle(i.summary))}</li>`).join('')}</ul>
     ${hist ? `<p class="warn" style="margin:0">${hist} son Historias espejo del Planner: la sincronización llevará el cambio allá.</p>` : ''}
     ${field === 'status' && value === 'done' ? '<p class="muted" style="margin:0">Las subtareas de las Historias que cierres no se tocan.</p>' : ''}`,
-    [{ label: 'Cancelar', value: false }, { label: 'Aplicar', value: true, primary: true }]);
+    [{ label: 'Cancelar', value: false }, { label: 'Aplicar', value: true, primary: true }], 'warn');
   if (!ok) return renderP3();
   let done = 0; const errs = [];
   for (const it of sel) {
@@ -601,15 +601,6 @@ function toast(text, isErr = false) {
 }
 function mwLog(text) { mw.log.unshift({ text, at: new Date() }); toast(text); }
 
-function ask(title, bodyHtml, buttons) {
-  return new Promise(resolve => {
-    $('askTitle').textContent = title; $('askBody').innerHTML = bodyHtml;
-    $('askFoot').innerHTML = buttons.map((b, i) => `<button class="${b.primary ? 'primary' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
-    $('askFoot').onclick = (e) => { const i = e.target.dataset?.i; if (i == null) return; $('askDlg').close(); resolve(buttons[i].value); };
-    $('askDlg').oncancel = () => resolve(null);
-    $('askDlg').showModal();
-  });
-}
 async function mwConfirmHist(it) {
   if (!isStory(it) || mw.warned) return true;
   const ok = await ask('Cambio en una Historia', `<p style="margin:0"><b>${it.key}</b> ${esc(cleanTitle(it.summary))}</p>
@@ -617,7 +608,7 @@ async function mwConfirmHist(it) {
       El cambio se guarda en Jira y la sincronización lo lleva al Planner.</p>
     <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="askNoMore" style="width:auto">
       No volver a avisar hasta recargar la página</label>`,
-    [{ label: 'Cancelar', value: false }, { label: 'Guardar cambio', value: true, primary: true }]);
+    [{ label: 'Cancelar', value: false }, { label: 'Guardar cambio', value: true, primary: true }], 'warn');
   if (ok && $('askNoMore')?.checked) mw.warned = true;
   return !!ok;
 }

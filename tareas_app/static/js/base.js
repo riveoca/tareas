@@ -169,15 +169,44 @@ function readConfig() {
 }
 async function saveConfig(applyToPending) {
   const d = readConfig();
-  if (d.start_date && d.due_date && d.start_date > d.due_date) return alert('La fecha de inicio es posterior a la de finalización.');
+  if (d.start_date && d.due_date && d.start_date > d.due_date) return notice('Fechas al revés', 'La fecha de inicio es posterior a la de finalización.');
   ws.defaults = (await api('/api/defaults', { method: 'PUT', body: JSON.stringify(d) })).defaults;
   if (applyToPending) {
     const pend = allTasks().filter(x => !x.t.jira_key);
-    if (pend.length && confirm(`¿Aplicar responsable, sprint y fechas a ${pend.length} tareas pendientes de subir?`)) {
+    if (pend.length && await confirmBox('Aplicar a las pendientes', `<p style="margin:0">¿Aplicar el responsable, el sprint y las fechas a las <b>${pend.length}</b> tareas que aún no se suben a Jira?</p>`, 'Aplicar')) {
       const eff = { ...d, start_date: d.start_date || autoStart(), due_date: d.due_date || autoDue() };
       pend.forEach(({ t }) => Object.assign(t, eff));
       saveTimer = 1; await flushSave();
     }
   }
   $('cfgDlg').close(); renderAll();
+}
+
+// ---------- Diálogos propios (en vez de alert/confirm/prompt del navegador) ----------
+// tone: '' (informativo), 'warn' (advertencia) o 'danger' (borra o no tiene vuelta atrás)
+const DLG_IC = { '': 'bell', info: 'bell', warn: 'warn', danger: 'trash', ok: 'ok', edit: 'pencil' };
+function ask(title, bodyHtml, buttons, tone = '') {
+  return new Promise(resolve => {
+    const dlg = $('askDlg');
+    dlg.dataset.tone = tone; $('askIc').innerHTML = ic(DLG_IC[tone] || 'bell');
+    $('askTitle').textContent = title; $('askBody').innerHTML = bodyHtml;
+    $('askFoot').innerHTML = buttons.map((b, i) => `<button class="${b.primary ? 'primary' : ''} ${b.danger ? 'danger-fill' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
+    const done = (v) => { dlg.close(); resolve(v); };
+    $('askFoot').onclick = (e) => { const i = e.target.closest('button')?.dataset.i; if (i != null) done(buttons[i].value); };
+    dlg.oncancel = (e) => { e.preventDefault(); done(null); };
+    dlg.showModal();
+    // El foco va al botón principal (Enter acepta), o al campo de texto si lo hay
+    ($('askBody').querySelector('input, textarea') || $('askFoot').querySelector('.primary, .danger-fill'))?.focus();
+  });
+}
+const notice = (title, html, tone = 'warn') => ask(title, html, [{ label: 'Entendido', value: true, primary: true }], tone);
+const confirmBox = (title, html, okLabel = 'Aceptar', tone = '') =>
+  ask(title, html, [{ label: 'Cancelar', value: false }, { label: okLabel, value: true, primary: tone !== 'danger', danger: tone === 'danger' }], tone).then(Boolean);
+async function promptBox(title, label, value = '', okLabel = 'Aceptar') {
+  const body = `<label>${esc(label)}<input id="askInput" value="${esc(value)}" maxlength="200"
+    onkeydown="if (event.key === 'Enter') { event.preventDefault(); $('askFoot').querySelector('.primary').click(); }"></label>`;
+  const p = ask(title, body, [{ label: 'Cancelar', value: null }, { label: okLabel, value: 'ok', primary: true }], 'edit');
+  $('askInput').select();
+  const v = (await p) === 'ok' ? $('askInput').value.trim() : null;
+  return v || null;
 }
