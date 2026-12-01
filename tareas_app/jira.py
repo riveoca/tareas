@@ -108,7 +108,7 @@ class JiraClient:
                     for s in page.get("values", []):
                         out[s["id"]] = {"id": s["id"], "name": s["name"], "state": s.get("state"),
                                         "startDate": (s.get("startDate") or "")[:10],
-                                        "endDate": (s.get("endDate") or "")[:10]}
+                                        "endDate": (s.get("endDate") or "")[:10], "goal": s.get("goal") or ""}
                     if page.get("isLast", True):
                         break
                     start += 50
@@ -416,7 +416,7 @@ class JiraClient:
 
     def _item_fields(self) -> list[str]:
         return ["summary", "status", "issuetype", "assignee", "creator", "duedate", "description", "parent",
-                "updated"] + [f for f in (self.start_date_field(), self.sprint_field()) if f]
+                "updated"] + [f for f in (self.start_date_field(), self.sprint_field(), self.story_points_field()) if f]
 
     def _item(self, i: dict, start_field: str | None, me_id: str) -> dict:
         f = i["fields"]
@@ -437,6 +437,7 @@ class JiraClient:
             "start_date": f.get(start_field) if start_field else None, "due_date": f.get("duedate"),
             "description": adf_to_text(f.get("description")), "parent": (f.get("parent") or {}).get("key"),
             "updated": f.get("updated"), "mine": who(f.get("creator")) == me_id, "sprint": sprint,
+            "points": f.get(self.story_points_field()) if self.story_points_field() else None,
         }
 
     def my_work(self, account_id: str, include_done: bool = False) -> dict:
@@ -483,7 +484,7 @@ class JiraClient:
         return self._item(raw, start_field, self.myself()["accountId"])
 
     def edit_item(self, key: str, changes: dict) -> dict:
-        """Cambia campos básicos (summary, description, start_date, due_date, assignee_id, parent) y el sprint
+        """Cambia campos básicos (summary, description, start_date, due_date, assignee_id, parent, points) y el sprint
         (`sprint`: id de un sprint activo/futuro, o null para devolverla al backlog; sus subtareas la siguen)."""
         changes = dict(changes)
         if "sprint" in changes:
@@ -496,7 +497,7 @@ class JiraClient:
                 return self.get_item(key)
         start_field = self.start_date_field()
         names = {"summary": "summary", "due_date": "duedate", "start_date": start_field, "parent": "parent",
-                 "assignee_id": "assignee", "description": "description"}
+                 "assignee_id": "assignee", "description": "description", "points": self.story_points_field()}
         fields = {}
         for k, v in changes.items():
             if k not in names or not names[k]:
@@ -509,6 +510,8 @@ class JiraClient:
                 v = {"key": v} if v else None
             elif k in ("start_date", "due_date"):
                 v = v or None
+            elif k == "points":
+                v = None if v in (None, "") else float(v)
             fields[names[k]] = v
         try:
             self._request("PUT", f"/issue/{key}", json={"fields": fields})
@@ -557,6 +560,30 @@ class JiraClient:
         if sp_field:
             fields[sp_field] = SUBTASK_STORY_POINTS
         key, _ = self._save_issue(None, fields, tuple(f for f in ("duedate", start_field, sp_field) if f))
+        return self.get_item(key)
+
+    def create_item(self, summary: str, kind: str, epic_key: str | None, sprint_id: int | None,
+                    assignee_id: str | None, start_date: str | None, due_date: str | None,
+                    points: float | None, description: str = "") -> dict:
+        """Crea una Historia o Tarea (tipo estándar buscado por nombre) bajo su épica y, si se pide, en un sprint."""
+        std = [t for t in self.issue_types() if t["level"] == 0]
+        itype = next((t for t in std if t["name"].strip().lower() == kind.strip().lower()), None) or (std[0] if std else None)
+        if not itype:
+            raise JiraError("El proyecto no tiene tipos estándar (Historia o Tarea)")
+        start_field, sp_field = self.start_date_field(), self.story_points_field()
+        fields: dict = {"project": {"key": self.project}, "issuetype": {"id": itype["id"]}, "summary": summary[:250],
+                        "description": to_adf(description), "duedate": due_date or None}
+        if epic_key:
+            fields["parent"] = {"key": epic_key}
+        if assignee_id:
+            fields["assignee"] = {"accountId": assignee_id}
+        if start_field and start_date:
+            fields[start_field] = start_date
+        if sp_field and points is not None:
+            fields[sp_field] = points
+        key, _ = self._save_issue(None, fields, tuple(f for f in ("duedate", start_field, sp_field) if f))
+        if sprint_id:
+            self._agile("POST", f"/sprint/{int(sprint_id)}/issue", json={"issues": [key]})
         return self.get_item(key)
 
     # ---------- Escritura ----------

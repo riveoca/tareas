@@ -47,6 +47,23 @@ class AIResult(BaseModel):
 
 
 
+class AIDayEntry(BaseModel):
+    """Entrada del registro del día redactada por la IA: se entiende sin el código ni la conversación."""
+    model_config = ConfigDict(extra="forbid")
+
+    proyecto: str = Field(description="Carpeta del proyecto, exactamente como viene en el material")
+    titulo: str = Field(description="Título corto y diciente del cambio, entendible sin la conversación")
+    que: str = Field(description="Qué se hizo, con palabras del negocio y sin nombres de archivos ni funciones, en 1-3 frases")
+    por_que: str = Field(description="Razón de negocio o problema que resuelve, en una frase; vacío si solo consta que alguien lo pidió")
+    pendiente: str = Field(description="Lo que quedó pendiente o sin verificar, o cadena vacía")
+
+
+class AIDayLog(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    entradas: list[AIDayEntry] = Field(description="Una entrada por cambio con sentido propio, en orden cronológico")
+
+
 class AIBug(BaseModel):
     """Reporte de error redactado por la IA a partir de lo que cuenta quien lo encontró."""
     model_config = ConfigDict(extra="forbid")

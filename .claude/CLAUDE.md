@@ -8,9 +8,10 @@ textos de la app en español.
 - `./tareas` → app en http://127.0.0.1:8765 (usa `.venv/bin/python -m tareas_app`)
 - `./tareas check` → comprueba Jira, Claude y Ollama
 - `inicio.sh` → arranque al iniciar sesión (`~/.config/autostart/tareas.desktop`): app sin navegador + Chrome con
-  la app y las pestañas de `pestanas.txt`; log en `inicio.log`. Si la app ya corre, no la relanza: tras cambiar
-  código hay que matar ese proceso (`pkill -f "tareas_app serve"`) antes de reiniciar.
-- Tras cambiar código Python hay que reiniciar el servidor (no hay recarga automática).
+  la app y las pestañas de `pestanas.txt`; log en `inicio.log`. Si la app ya corre, no la relanza.
+- Recarga automática: al guardar un `.py` de `tareas_app/` el servidor se reinicia solo (uvicorn `reload`,
+  `--no-reload` la quita). Cambiar `.env` también exige reinicio: matar el proceso python de `tareas_app serve` (ojo:
+  `pkill -f` con ese texto también mata la shell que lo ejecuta) y relanzar.
 - No hay tests; para validar lógica usa scripts cortos con `.venv/bin/python` (p.ej. `_add_to_plan`).
 
 ## Estructura (`tareas_app/`)
@@ -20,7 +21,9 @@ textos de la app en español.
 - `models.py` — salida estructurada de la IA (`AIResult`) y datos de la app (`Plan`, `Epic`, `Task`, `Defaults`).
 - `dedup.py` — detecta subtareas repetidas por parecido de título (al desglosar y otra vez al subir).
 - `server.py` — API FastAPI; `store.py` — persistencia JSON en `tareas.db`; `config.py` — lee `.env`.
-- `static/index.html` — toda la interfaz (JS inline). Dos vistas: Tareas y "Avance del sprint" (`#sprint`), en SVG y sin
+- `static/` — interfaz: `index.html` (solo HTML), `app.css` y `js/` (`base.js` estado, utilidades, íconos `ic()` y avisos de
+  credenciales; `tareas.js`; `sprint.js`; `mis-tareas.js`; `errores.js`, que llama a `init()` al final). Scripts clásicos que
+  comparten el ámbito global: el orden de los `<script>` importa. Iconos de línea con `ic(nombre)`, no emojis. Dos vistas: Tareas y "Avance del sprint" (`#sprint`), en SVG y sin
   fines de semana: "Informe de trabajo completado" del equipo como Jira: alcance (rojo), cerrados (verde),
   directriz de 0 al alcance actual (`GET /api/sprint/{id}/burnup` → `JiraClient.sprint_burnup`, que reproduce la API
   interna `greenhopper/.../scopechangeburndownchart.json`; sus horas vienen en hora local como si fueran UTC).
@@ -35,6 +38,8 @@ textos de la app en español.
 - Vistas de Mis tareas (`#bandeja`, `#tablero`, `#tabla`, menú lateral): Historias y subtareas de una persona editadas directamente en Jira
   (`GET /api/mywork` → `JiraClient.my_work`; `PATCH /api/issues/{key}`, `/status`, `/subtasks`) y panel de alertas
   calculado en el navegador (días hábiles con la lista `FESTIVOS`). Detalle en `MEMORIA_PROYECTO.md` §5.8.
+  `#tabla` imita las funciones del backlog de Jira (cajas por sprint activo/futuro + backlog, estado, cierre y puntos
+  editables en la fila, menú ⋯ para mover entre sprints) pero con la estética de la app (decisión del usuario).
 - Vista Reporte de errores (`#errores`): la IA (`llm.draft_bug`, `BUG_PROMPT`, salida `AIBug`) redacta un borrador
   (`BugReport`, tabla `bug_reports` en `tareas.db`, capturas en `adjuntos/`) que se revisa y se crea en Jira con
   `JiraClient.create_bug`: tipo según `kind` (Error = 10045, Bug = 10114, Mejora = Historia; decisiones del usuario), padre =
@@ -43,6 +48,15 @@ textos de la app en español.
   La lista es compacta: cada fila se abre para ver y editar el detalle. La IA decide Error/Bug por los hechos
   (`motivo_tipo`), no por la etiqueta del reporte (`tipo_en_reporte`), y ve el tipo de los errores ya creados.
   Formato tomado de otro proyecto propio de QA y de los Errores reales del equipo (Módulo, Descripción, Resultado esperado…).
+- `recolector.py` (`GET /api/day?fecha=&provider=`, botón «Traer mi día» en «Escribir»): la estructura de referencia es el
+  histórico .md de cada proyecto (decisión del usuario): título del cambio + qué / por qué / pendiente. Proyectos = `cwd`
+  (subidos a la carpeta con `.git` o `.claude`) de las sesiones `~/.claude/projects/*/*.jsonl` de ese día + `REGISTRO_PROYECTOS`.
+  Material: las entradas de ese día de un .md con `## AAAA-MM-DD` (raíz, `docs/`, `.claude/`) o, si no hay, pedidos +
+  `recap` de wrap_up en orden + commits. `llm.draft_day` (`DAY_PROMPT`, `AIDayLog`) lo reescribe todo en una sola llamada
+  para alguien que no conoce el código ni vio la conversación (decisión del usuario: nada de archivos, funciones,
+  «pedido del usuario» ni «las mejoras 4, 5 y 6»). Sin `provider` se copian los históricos tal cual. No sube nada.
+  `REGISTRO_PROYECTOS=carpeta:ÉPICA,…` limita los proyectos y antepone la épica; vacío = todos los que tengan actividad.
+  `REGISTRO_EXCLUIR` (carpetas separadas por comas): proyectos personales que nunca se leen.
 - Las tres IA comparten `llm._ask(provider, system, texto, esquema)`.
 
 ## Reglas de negocio (decididas por el usuario)

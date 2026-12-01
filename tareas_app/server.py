@@ -10,9 +10,10 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, File, HTTPException, UploadFile, Form
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import llm, store
+from . import llm, recolector, store
 from .config import settings
 from .jira import JiraClient, JiraError
 from .dedup import find_duplicate
@@ -39,6 +40,17 @@ def jira_meta(refresh: bool = False) -> dict | None:
 
 def _get() -> Workspace:
     return store.get_session(WORKSPACE_ID) or store.save_session(Workspace(id=WORKSPACE_ID))
+
+
+class _NoCacheStatic(StaticFiles):
+    """CSS y JS de la interfaz: el navegador revalida siempre, así tras un cambio no se queda con la versión vieja."""
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        r.headers["Cache-Control"] = "no-cache"
+        return r
+
+
+app.mount("/static", _NoCacheStatic(directory=STATIC), name="static")
 
 
 @app.get("/")
@@ -103,6 +115,21 @@ class TextIn(BaseModel):
 @app.post("/api/breakdown/text")
 def breakdown_text(body: TextIn):
     return _run_breakdown(body.text, body.provider, None)
+
+
+@app.get("/api/day")
+def day_log(fecha: str | None = None, provider: str | None = None):
+    """Texto de lo hecho ese día, con la estructura de los históricos .md de cada proyecto, para revisarlo y desglosarlo.
+    Con `provider`, la IA redacta las entradas del trabajo que no quedó anotado en ningún histórico."""
+    from datetime import date
+    try:
+        day = date.fromisoformat(fecha) if fecha else None
+    except ValueError:
+        raise HTTPException(400, "Fecha inválida (AAAA-MM-DD)")
+    try:
+        return recolector.collect(day, provider)
+    except llm.LLMError as e:
+        raise HTTPException(502, str(e))
 
 
 @app.post("/api/breakdown/file")
@@ -226,6 +253,63 @@ class SubtaskIn(BaseModel):
     start_date: str | None = None
     due_date: str | None = None
     description: str = ""
+
+
+class ItemIn(BaseModel):
+    summary: str
+    kind: str = "Historia"            # nombre del tipo estándar: Historia o Tarea
+    epic_key: str | None = None
+    sprint_id: int | None = None      # None = backlog
+    assignee_id: str | None = None
+    start_date: str | None = None
+    due_date: str | None = None
+    points: float | None = None
+
+
+@app.post("/api/issues")
+def create_item(body: ItemIn):
+    """Crea una Historia o Tarea desde la vista Tabla; el título sigue el formato «ÉPICA - descripción»."""
+    summary = body.summary.strip()
+    if not summary:
+        raise HTTPException(400, "Escribe un título")
+    j = JiraClient()
+    if body.epic_key:
+        epic = next((e for e in (jira_meta() or {}).get("epics", []) if e.get("key") == body.epic_key), None)
+        if epic:
+            summary = llm.format_title(epic["summary"], summary)
+    item = _jira_call(j.create_item, summary, body.kind, body.epic_key, body.sprint_id, body.assignee_id,
+                      body.start_date, body.due_date, body.points)
+    return {**item, "progress": {"done": 0, "total": 0}}
+
+
+# Estado de las credenciales (sesión de Claude Code y token de Jira), para avisar antes de que fallen
+_cred_cache: dict = {"at": 0.0, "data": None}
+
+
+@app.get("/api/credentials")
+def credentials(refresh: bool = False):
+    if not refresh and _cred_cache["data"] and time.time() - _cred_cache["at"] < 600:
+        return _cred_cache["data"]
+    out: dict = {"claude": None, "jira": None}
+    if llm.claude_code_available():
+        try:
+            import json as _json
+            import subprocess
+            p = subprocess.run([settings.claude_code_bin, "auth", "status"], capture_output=True, text=True, timeout=20)
+            st = _json.loads(p.stdout)
+            out["claude"] = {"logged_in": bool(st.get("loggedIn")), "expires_at": st.get("loginExpiresAt")}
+        except Exception as e:  # CLI viejo sin "auth status" o salida inesperada: no se avisa
+            out["claude"] = {"logged_in": None, "error": str(e)[:200]}
+    jira: dict = {"ok": None, "expires": settings.jira_token_expires or None}
+    if settings.jira_configured:
+        try:
+            JiraClient().myself()
+            jira["ok"] = True
+        except Exception as e:
+            jira |= {"ok": False, "error": str(e)[:200]}
+    out["jira"] = jira
+    _cred_cache.update(at=time.time(), data=out)
+    return out
 
 
 @app.post("/api/issues/{key}/subtasks")

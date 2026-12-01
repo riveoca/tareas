@@ -2,7 +2,18 @@
 
 Cambios hechos a esta aplicación, agrupados por día (el más reciente arriba).
 
+## 2026-12-01
+- «Traer mi día» en «Escribir»: llena el cuadro con lo hecho el día elegido usando como estructura el histórico .md de cada proyecto (título del cambio + qué, por qué y pendiente). Si el proyecto anotó ese día en su histórico (`CAMBIOS.md`, `contexto-proyecto.md`… cualquier .md con `## AAAA-MM-DD`), se copian sus entradas; si trabajó sin anotarlo, la IA las redacta con esa estructura desde los pedidos y resúmenes de las sesiones de Claude Code y los commits (`llm.draft_day`, `DAY_PROMPT`, `AIDayLog`), para que cada cambio se entienda sin la conversación. Se revisa y se desglosa como siempre (`recolector.py`, `GET /api/day?fecha=&provider=`; proyectos y épicas con `REGISTRO_PROYECTOS` en `.env`).
+- «Traer mi día»: la IA reescribe también las entradas que vienen del histórico (no solo lo que sale de las sesiones), para alguien que no conoce el código: sin nombres de archivos, funciones ni rutas, nombrando el producto o módulo y sin «pedido del usuario» ni referencias a lo anterior. Sin IA disponible se copian tal cual.
+- «Traer mi día» no lee los proyectos personales (lista en `REGISTRO_EXCLUIR`).
+- Tabla (backlog): arrastrar una Historia a otra caja la pasa a ese sprint o al backlog; «+ Crear» en cada caja crea una Historia o Tarea en Jira ahí mismo (`POST /api/issues`, título con la épica delante, fechas de Configuración); triángulo para desplegar las subtareas en la misma lista, corridas a la derecha y unidas a su Historia con una línea en «└».
+- Íconos de línea (`ic()`) en lugar de emojis en etiquetas, pestañas, avisos y alertas.
+- Aviso arriba cuando la sesión de Claude Code está cerrada o caduca en 7 días (`claude auth status`) y cuando Jira rechaza el token o este caduca (`JIRA_TOKEN_EXPIRES` en `.env`); `GET /api/credentials`.
+- El servidor se recarga solo al guardar código Python (`--no-reload` lo desactiva).
+- `index.html` partido en `app.css` y `js/` (base, tareas, sprint, mis-tareas, errores); CSS y JS se sirven en `/static` sin caché.
+
 ## 2026-11-30
+- Vista Tabla (`#tabla`) rehecha como el backlog de Jira: una caja por sprint activo y futuro (fechas, objetivo, «N de M visibles», puntos por estado) y otra para el backlog; filas con tipo, clave (tachada si está finalizada), título, subtareas, épica, estado, fecha de cierre y story points editables en la fila, y menú ⋯ para pasar entre sprints y backlog. Filtros: búsqueda, épica y estado. Jira devuelve ahora los story points de cada incidencia y se pueden editar (`points`).
 - Nuevo diseño con la paleta de siempre (índigo, violeta y rosado neón): letra Public Sans y títulos en Archivo ancha; encabezado de cada vista con el degradado, renglones de bitácora y números grandes; menú lateral oscuro con logo y sección activa en rosado neón; cada épica con una franja de su color; sin sombras flotantes; saludo sin emojis («Tareas de …»).
 - Desglose de tareas: el botón pulsado muestra «Desglosando…» con el indicador de carga mientras la IA trabaja, como «Redactando…» en el reporte de errores.
 - Claude Code con la sesión caducada: el error ahora dice en español que hay que hacer /login, en vez de mostrar el mensaje en inglés.

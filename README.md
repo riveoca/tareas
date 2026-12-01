@@ -188,7 +188,7 @@ borrador. La fila lo marca «Sin épica» y la confirmación avisa de cuáles va
 
 Cada error va bajo la épica del proyecto donde ocurre (aplicación web → «Portal web», seguimiento de envíos →
 «Seguimiento»), nunca bajo una épica de pruebas. Las épicas viejas de `BUG_EPIC_REDIRECT` no se ofrecen y se cambian
-por la actual del mismo proyecto. Tipos en Jira (en el proyecto hay dos tipos llamados «Error»): Error →
+por la actual del mismo proyecto. Tipos en Jira (en el Jira del equipo hay dos tipos llamados «Error»): Error →
 `JIRA_ERROR_TYPE_ID` (10045), Bug → `JIRA_BUG_TYPE_ID` (10114), Mejora → `JIRA_IMPROVEMENT_TYPE` (Historia: no tiene tarea en el Planner y aparece
 entre las Historias abiertas del desglose y de Mis tareas). Los borradores se guardan en `tareas.db` y las capturas en `adjuntos/`.
 
@@ -238,7 +238,7 @@ proyecto en mayúsculas («PROYECTO/CLIENTE - …»), porque la épica ya va en 
 | `tareas_app/server.py` | API (FastAPI) |
 | `tareas_app/store.py` | Persistencia en SQLite (`tareas.db`) |
 | `tareas_app/config.py` | Lectura de `.env` |
-| `tareas_app/static/index.html` | Interfaz completa: vistas de tareas y del sprint, gráficas en SVG |
+| `tareas_app/static/` | Interfaz: `index.html`, `app.css` y `js/` (un archivo por vista); gráficas en SVG |
 
 | Endpoint | Descripción |
 |---|---|
@@ -260,7 +260,7 @@ proyecto en mayúsculas («PROYECTO/CLIENTE - …»), porque la épica ya va en 
 
 ## Desarrollo
 
-- El servidor no se recarga solo: tras cambiar código Python hay que reiniciarlo.
+- El servidor se recarga solo al guardar código Python (`--no-reload` lo desactiva); los cambios en `.env` sí exigen reiniciarlo.
 - `.env` (token de Jira) y `tareas.db` (datos locales) están en `.gitignore`.
 
 ## Licencia

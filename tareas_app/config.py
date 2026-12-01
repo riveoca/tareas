@@ -20,7 +20,13 @@ class Settings:
     jira_project_key: str = _env("JIRA_PROJECT_KEY")
     jira_story_points_field: str = _env("JIRA_STORY_POINTS_FIELD")
     jira_start_date_field: str = _env("JIRA_START_DATE_FIELD")
-    # Tipos de incidencia del reporte de errores. En el proyecto hay dos tipos llamados «Error»: por el uso del equipo
+    # Fecha en que caduca el token de Jira (AAAA-MM-DD, la muestra Atlassian al crearlo): la app avisa una semana antes
+    jira_token_expires: str = _env("JIRA_TOKEN_EXPIRES")
+    # Recolector del día: carpeta:ÉPICA separados por comas; vacío = todos los proyectos con actividad
+    registro_proyectos: str = _env("REGISTRO_PROYECTOS")
+    # Carpetas personales que «Traer mi día» nunca lee (separadas por comas)
+    registro_excluir: str = _env("REGISTRO_EXCLUIR", "")
+    # Tipos de incidencia del reporte de errores. En el Jira del equipo hay dos tipos llamados «Error»: por el uso del equipo
     # el 10045 es el de los errores y el 10114 el de los bugs. Las mejoras van como Historia (por nombre;
     # decisión del usuario 2026-11-20).
     jira_error_type_id: str = _env("JIRA_ERROR_TYPE_ID", "10045")

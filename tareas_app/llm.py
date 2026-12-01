@@ -15,7 +15,7 @@ from pydantic import BaseModel, ValidationError
 
 from . import dedup
 from .config import settings
-from .models import AIBug, AIResult, Defaults, Epic, Plan, Task, default_due_date, default_start_date
+from .models import AIDayLog, AIBug, AIResult, Defaults, Epic, Plan, Task, default_due_date, default_start_date
 
 SYSTEM_PROMPT = """Eres un asistente de gestión de proyectos ágil (Scrum en Jira). Recibes lo que alguien hizo \
 o tiene que hacer (un texto escrito a mano o un archivo de memoria / registro de cambios) y lo registras en Jira.
@@ -450,6 +450,29 @@ mensaje además salga en inglés.
 síntoma, aunque esté redactado distinto), su clave; si hay varios, el más reciente. Un fallo parecido en otra \
 pantalla o con otra causa NO es el mismo. Pon la clave esté abierto o cerrado: la app decide (abierto = duplicado, \
 no se crea; cerrado = reincidencia, se crea enlazado). Si no hay ninguno, null."""
+
+
+DAY_PROMPT = """Recibes el material de un día de trabajo, por proyecto: las entradas de su histórico de cambios
+(escritas para el propio equipo, con nombres de archivos, funciones y rutas) o, si no las hay, los pedidos que el
+usuario le hizo a su asistente con los resultados en orden, y los commits. Escribe el registro de lo que se hizo ese
+día para alguien que NO conoce el código ni vio la conversación (un jefe que lee Jira), con la estructura de un
+histórico: título, qué se hizo, por qué y qué quedó pendiente.
+
+Cada entrada debe entenderse sola:
+- Di qué es cada cosa con palabras del negocio y nombra el producto o módulo (p. ej. «el chatbot de WhatsApp de
+  seguimiento de envíos», «el formato maestro de pruebas QA»). Nada de nombres de archivos, rutas, funciones, variables,
+  endpoints, hashes ni ramas; nada de cifras de tests, versiones o tiempos salvo que sean el resultado del trabajo.
+- Nada que dependa de lo anterior: ni «las mejoras 4, 5 y 6», ni «el punto 1», ni «el nuevo libro», ni «lo de antes»,
+  ni «pedido del usuario». Si algo se rehízo o corrigió varias veces, una sola entrada con el resultado final.
+- `por_que` es la razón de negocio o el problema que resuelve; si el material solo dice que alguien lo pidió, déjalo vacío.
+- Solo trabajo hecho: preguntas, consultas, intentos sin resultado y charla no son entradas.
+- Una entrada por entregable con sentido propio; junta los detalles menores del mismo tema.
+- No inventes nada que no esté en el material. Español claro, frases cortas."""
+
+
+def draft_day(material: str, provider: str) -> AIDayLog:
+    """Entradas del día, entendibles sin contexto, a partir de los históricos y las sesiones de cada proyecto."""
+    return _ask(provider, DAY_PROMPT, material, AIDayLog)
 
 
 def draft_bug(text: str, meta: dict | None, provider: str, images: int = 0, bug_counts: dict | None = None,

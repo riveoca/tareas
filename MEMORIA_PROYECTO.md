@@ -89,7 +89,7 @@ tareas/
     ├── llm.py                # prompt + llamadas a las 3 IAs + incorporación al plan
     ├── jira.py               # cliente REST de Jira (lectura, escritura, datos de gráficas)
     ├── server.py             # API FastAPI
-    └── static/index.html     # toda la interfaz
+    └── static/               # interfaz: index.html, app.css y js/ (un archivo por vista)
 ```
 
 ---
@@ -125,7 +125,7 @@ copiarlo (se crea solo).
 
 | Endpoint | Qué hace |
 |---|---|
-| `GET /` | Sirve `static/index.html`. |
+| `GET /` | Sirve `static/index.html` (CSS y JS en `/static/…`, sin caché). |
 | `GET /api/config[?refresh=true]` | Metadatos de Jira (equipo, tipos, sprints, épicas abiertas, usuario conectado, campos detectados) **cacheados 10 min** + qué IAs están disponibles. Si Jira falla devuelve `jira: null` y `jira_error`. |
 | `GET /api/state` | El `Workspace` guardado. |
 | `PUT /api/plan` · `PUT /api/defaults` | Guardan plan / configuración (el front autoguarda con 500 ms de espera). |
@@ -268,7 +268,7 @@ Vista `#errores`. `POST /api/bugs` guarda las capturas en `adjuntos/` y pide a l
 `BUG_PROMPT`, salida `AIBug`) un borrador `BugReport` que se guarda en la tabla `bug_reports` de `tareas.db`. Si la
 IA falla, el borrador queda con el texto original y un aviso. El usuario lo edita en la página y
 `POST /api/bugs/{id}/jira` llama a `JiraClient.create_bug`:
-- Tipo (`BugReport.kind`, la IA lo da en `AIBug.tipo`): El proyecto tiene dos tipos llamados «Error». Por el uso del
+- Tipo (`BugReport.kind`, la IA lo da en `AIBug.tipo`): El Jira del equipo tiene dos tipos llamados «Error». Por el uso del
   equipo (decisión del usuario, 2026-11-20): **Error = 10045** (la acción no se completa: 500, excepción, no guarda,
   no exporta) y **Bug = 10114** (se completa pero se comporta mal: inconsistencias, mensajes técnicos, permisos,
   visual, lentitud). **Mejora** = tipo Historia (decisión del usuario; sin tarea en el Planner). Configurable con `JIRA_ERROR_TYPE_ID`, `JIRA_BUG_TYPE_ID` y
@@ -298,7 +298,7 @@ IA falla, el borrador queda con el texto original y un aviso. El usuario lo edit
 El formato se tomó del proyecto otro proyecto propio de QA (reportes de qa-auto → Bug en Jira) y de los Errores que
 ya crea el equipo en Jira.
 
-### 5.7 Interfaz (`static/index.html`)
+### 5.7 Interfaz (`static/`: `index.html`, `app.css`, `js/*.js`)
 
 Un solo archivo (~1000 líneas). Partes principales del JS:
 
