@@ -86,6 +86,11 @@ textos de la app en español.
   Usar `python3 publicar.py --prueba` y luego `python3 publicar.py -m "mensaje"`: limpia con `.publicar-reemplazos`
   (local, en `.gitignore`), bloquea si queda algo prohibido, hace commit sin coautores y mueve main sin tocar archivos.
   Si aparece un dato interno nuevo, agregar su regla (y su `!prohibido`) a `.publicar-reemplazos`.
+- Versiones: **SemVer estricto** con etiquetas `vX.Y.Z` (decisión del usuario, 2026-12-01; siguen la historia desde v1.0.0,
+  nunca se reinician). Mayor = algo deja de funcionar como antes (variable del `.env` quitada o renombrada, ruta de la API
+  quitada, `tareas.db` sin migración), no «cambio grande»; menor = función nueva; parche = corrección. `publicar.py` lo
+  calcula del tipo del mensaje (`feat:` menor, `fix:`/`perf:` parche, `tipo!:`/BREAKING CHANGE mayor; `docs:`/`chore:`/`ci:`/
+  `refactor:`… sin versión). Sin `gh` ni token aquí: la Release se crea con el enlace que imprime (o con `GITHUB_TOKEN`).
 
 ## Cuidado
 - `.env` contiene el token de Jira: no mostrarlo ni copiarlo.

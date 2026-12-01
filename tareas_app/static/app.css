@@ -313,6 +313,8 @@ button.stat:hover { color: var(--accent); }
 .bl-bulk select { width: auto; }
 .bl-bulk label { display: flex; gap: 6px; align-items: center; font-weight: 400; }
 .bl-bulk input[type=date] { width: auto; padding: 3px 6px; }
+.bl-ghost { position: fixed; top: -100px; left: 0; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 13px;
+  background: var(--accent); color: var(--on-accent); box-shadow: var(--sh-2); }
 .bl-sec.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .bl-new { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bl-new select { width: auto; max-width: 14rem; }

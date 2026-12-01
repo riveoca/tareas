@@ -370,7 +370,7 @@ function blRow(it, sec, isSub = false, last = false) {
   const kids = isSub ? [] : mwSubsOf(it.key).sort((a, b) => (isOpen(b) - isOpen(a)) || byDue(a, b)), open = !!mw.bl.open?.[it.key];
   const ex = kids.length ? `<button class="ex" onclick="event.stopPropagation(); (mw.bl.open ||= {})['${it.key}'] = ${!open}; renderP3()"
       aria-expanded="${open}" title="${open ? 'Ocultar' : 'Mostrar'} ${kids.length} subtarea${kids.length > 1 ? 's' : ''}">${open ? '▾' : '▸'}</button>` : '<span></span>';
-  const drag = !isSub && ed ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${it.key}'); this.classList.add('dragging')" ondragend="this.classList.remove('dragging')"` : '';
+  const drag = !isSub && ed ? `draggable="true" ondragstart="blDragStart(event, '${it.key}', this)" ondragend="document.querySelectorAll('.bl-row.dragging').forEach(r => r.classList.remove('dragging'))"` : '';
   const picked = mw.bl.pick?.has(it.key);
   const box = `<span class="ck" onclick="event.stopPropagation()">${ed ? `<input type="checkbox" ${picked ? 'checked' : ''}
       onchange="blPick(['${it.key}'], this.checked)" aria-label="Seleccionar ${it.key}">` : ''}</span>`;
@@ -413,7 +413,8 @@ function blBulkBar() {
 async function blBulk(field, value) {
   if (!value) return;
   let sel = [...mw.bl.pick].map(k => mw.byKey[k]).filter(Boolean);
-  if (field === 'sprint') sel = sel.filter(i => !i.subtask);  // las subtareas van con su Historia
+  if (field === 'sprint') sel = sel.filter(i => !i.subtask && blSecOf(i) !== value);  // las subtareas van con su Historia
+  if (!sel.length) { toast('Ya están todas ahí'); return renderP3(); }
   const label = field === 'status' ? `pasar a «${CATS.find(c => c[0] === value)[1]}»`
     : field === 'sprint' ? `mover ${value === 'backlog' ? 'al backlog' : `al ${sprints().find(s => String(s.id) === value)?.name}`}`
     : `poner cierre el ${fmtDate(value)}`;
@@ -445,9 +446,24 @@ function blDragOver(e) {
   document.querySelectorAll('.bl-sec.over').forEach(x => x !== e.currentTarget && x.classList.remove('over'));
   e.currentTarget.classList.add('over');
 }
+// Si la fila arrastrada está seleccionada junto con otras, se arrastra toda la selección (las subtareas siguen a su Historia)
+const blDragGroup = (key) => mw.bl.pick?.has(key) && mw.bl.pick.size > 1
+  ? [...mw.bl.pick].map(k => mw.byKey[k]).filter(i => i && !i.subtask) : [mw.byKey[key]];
+function blDragStart(e, key, row) {
+  const group = blDragGroup(key);
+  e.dataTransfer.setData('text/plain', key); e.dataTransfer.effectAllowed = 'move';
+  group.forEach(i => $('row-' + i.key)?.classList.add('dragging'));
+  if (group.length > 1) {  // imagen de arrastre: «N incidencias»
+    const g = document.createElement('div');
+    g.className = 'bl-ghost'; g.textContent = `${group.length} incidencias`;
+    document.body.appendChild(g); e.dataTransfer.setDragImage(g, 12, 12); setTimeout(() => g.remove());
+  }
+}
 function blDrop(e, secId) {
   e.preventDefault(); e.currentTarget.classList.remove('over');
-  const it = mw.byKey[e.dataTransfer.getData('text/plain')];
+  const key = e.dataTransfer.getData('text/plain'), group = blDragGroup(key);
+  if (group.length > 1) return blBulk('sprint', secId);
+  const it = mw.byKey[key];
   if (it && !it.subtask && blSecOf(it) !== secId) blMove(it.key, secId === 'backlog' ? null : Number(secId));
 }
 // Pie de cada caja: «+ Crear» abre una fila para crear una Historia o Tarea ahí mismo (como en Jira)
