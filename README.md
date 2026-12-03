@@ -3,6 +3,7 @@
 **Español** · [English](README.en.md)
 
 [![CI](https://github.com/riveoca/tareas/actions/workflows/ci.yml/badge.svg)](https://github.com/riveoca/tareas/actions/workflows/ci.yml)
+[![Versión](https://img.shields.io/github/v/release/riveoca/tareas?label=versión)](https://github.com/riveoca/tareas/releases)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 [![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-green.svg)](LICENSE)
@@ -51,6 +52,14 @@ Variables principales de `.env` (todas están explicadas en `.env.example`):
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Solo para `claude` (API de Anthropic) |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | Solo para `ollama` |
 | `JIRA_STORY_POINTS_FIELD`, `JIRA_START_DATE_FIELD` | Opcionales; si se dejan vacíos se detectan por nombre |
+
+### En GitHub Codespaces
+
+Abre el proyecto en el navegador con todo instalado, sin configurar nada en tu equipo:
+
+[![Abrir en GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/riveoca/tareas?quickstart=1)
+
+Luego rellena `.env` con tus datos de Jira (o guárdalos como [secretos de Codespaces](https://docs.github.com/es/codespaces/managing-your-codespaces/managing-your-account-specific-secrets-for-github-codespaces)) y ejecuta `./tareas`.
 
 ## Uso
 

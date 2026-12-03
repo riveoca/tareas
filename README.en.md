@@ -3,6 +3,7 @@
 [Español](README.md) · **English**
 
 [![CI](https://github.com/riveoca/tareas/actions/workflows/ci.yml/badge.svg)](https://github.com/riveoca/tareas/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/riveoca/tareas?label=release)](https://github.com/riveoca/tareas/releases)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -49,6 +50,14 @@ Main `.env` variables (all of them are explained in `.env.example`):
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Only for `claude` (Anthropic API) |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | Only for `ollama` |
 | `JIRA_STORY_POINTS_FIELD`, `JIRA_START_DATE_FIELD` | Optional; if left empty they are detected by name |
+
+### In GitHub Codespaces
+
+Open the project in the browser with everything installed, no local setup needed:
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/riveoca/tareas?quickstart=1)
+
+Then fill in `.env` with your Jira details (or store them as [Codespaces secrets](https://docs.github.com/en/codespaces/managing-your-codespaces/managing-your-account-specific-secrets-for-github-codespaces)) and run `./tareas`.
 
 ## Usage
 
