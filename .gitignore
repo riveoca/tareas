@@ -17,3 +17,6 @@ pestanas.txt
 
 # Reglas locales del script de publicación (llevan datos internos)
 .publicar-reemplazos
+
+# Configuración local del asistente
+.claude/
