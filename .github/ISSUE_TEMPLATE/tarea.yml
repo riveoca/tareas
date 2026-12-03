@@ -1,0 +1,32 @@
+name: Tarea
+description: Algo que hay que hacer en el proyecto.
+title: "[Tarea] "
+labels: ["tarea"]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué hay que hacer?
+      description: Describe el trabajo en pocas líneas.
+    validations:
+      required: true
+  - type: textarea
+    id: terminada
+    attributes:
+      label: ¿Cuándo está terminada?
+      description: Lista lo que debe cumplirse para cerrarla.
+      value: |
+        - [ ] Primer criterio
+        - [ ] Segundo criterio
+    validations:
+      required: true
+  - type: dropdown
+    id: tamano
+    attributes:
+      label: Tamaño
+      options:
+        - Pequeña (menos de 1 h)
+        - Mediana (1 a 3 h)
+        - Grande (dividirla)
+    validations:
+      required: true
